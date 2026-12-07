@@ -40,14 +40,17 @@ export function SettingsView({
     },
     {
       name: 'URLScan.io API',
-      envVar: 'URLSCAN_API_KEY',
-      configured: workspace.providers.urlScanConfigured,
-      purpose: 'Historical web sandbox scans and domain snapshots',
+      envVar: 'URLSCAN_API_KEY (Optional)',
+      configured: true,
+      purpose: 'Historical web sandbox scans, domain snapshots, and ASN/country telemetry',
+      note: workspace.providers.urlScanConfigured
+        ? 'API Key Configured (Higher Quota)'
+        : 'Public Search Tier Active',
     },
     {
       name: 'National Vulnerability Database (NVD 2.0)',
       envVar: 'NVD_API_KEY (Optional)',
-      configured: workspace.providers.nvdConfigured || true,
+      configured: true,
       purpose: 'CVE CVSS scoring and vulnerability metadata lookup',
       note: workspace.providers.nvdConfigured
         ? 'API Key Configured (Higher Rate Limit)'
@@ -55,7 +58,7 @@ export function SettingsView({
     },
     {
       name: 'URLhaus (abuse.ch)',
-      envVar: 'URLHAUS_AUTH_KEY (Optional)',
+      envVar: 'URLHAUS_AUTH_KEY',
       configured: workspace.providers.urlHausPublicEnabled,
       purpose: 'Malware distribution URL and host correlation',
     },
@@ -99,6 +102,19 @@ export function SettingsView({
           <span>{hasDemo ? 'Clear Demo Sample Data' : 'Load Demo Sample Data'}</span>
         </button>
       </div>
+
+      {(!workspace.providers.virusTotalConfigured ||
+        !workspace.providers.abuseIpDbConfigured ||
+        !workspace.providers.urlHausPublicEnabled) && (
+        <div className="bg-[#0D1320] border border-blue-900/50 rounded-xl p-4 text-xs text-slate-300 space-y-1.5">
+          <div className="font-semibold text-cyan-400">
+            How to Activate VirusTotal, AbuseIPDB, and Authenticated Feed Keys
+          </div>
+          <p className="text-slate-400 leading-relaxed">
+            To enable live VirusTotal, AbuseIPDB, and URLhaus lookups, open the AI Studio <span className="text-slate-200 font-medium">Settings &gt; Secrets</span> panel and add <span className="font-mono text-slate-200">VIRUSTOTAL_API_KEY</span>, <span className="font-mono text-slate-200">ABUSEIPDB_API_KEY</span>, and <span className="font-mono text-slate-200">URLHAUS_AUTH_KEY</span> (plus optional <span className="font-mono text-slate-200">URLSCAN_API_KEY</span> and <span className="font-mono text-slate-200">NVD_API_KEY</span>). URLScan.io public search and NVD 2.0 are already active without extra keys.
+          </p>
+        </div>
+      )}
 
       {/* Server Provider Status */}
       <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl overflow-hidden">

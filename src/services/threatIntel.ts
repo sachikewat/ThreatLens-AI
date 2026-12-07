@@ -12,7 +12,7 @@ export function getProviderConfigStatus(): ProviderConfigStatus {
     abuseIpDbConfigured: Boolean(process.env.ABUSEIPDB_API_KEY?.trim()),
     urlScanConfigured: Boolean(process.env.URLSCAN_API_KEY?.trim()),
     nvdConfigured: Boolean(process.env.NVD_API_KEY?.trim()),
-    urlHausPublicEnabled: true,
+    urlHausPublicEnabled: Boolean(process.env.URLHAUS_AUTH_KEY?.trim()),
   };
 }
 
@@ -386,62 +386,22 @@ export async function lookupThreatIntelligence(params: {
     }
   }
 
-  // 3. URLScan.io (domain / url / ip)
+  // 3. URLScan.io (domain / url / ip) — Search API works publicly and with optional API-Key
   if (type === 'domain' || type === 'url' || type === 'ip') {
     const urlScanKey = process.env.URLSCAN_API_KEY?.trim();
-    if (!urlScanKey) {
-      resultsToPersist.push({
-        provider: 'URLScan.io',
-        providerStatus: 'unconfigured',
-        riskLevel: 'Unknown',
-        abuseScore: null,
-        country: null,
-        asn: null,
-        reputationSummary:
-          'URLSCAN_API_KEY is not configured. Add it in Settings > Secrets to retrieve URLScan.io sandbox telemetry.',
-        evidence: { configured: false },
-        conclusion: 'Inconclusive: URLScan.io key not configured.',
-        isDemo: false,
-      });
-    } else {
-      try {
-        const q = type === 'ip' ? `ip:${value}` : `domain:${value.replace(/^https?:\/\//i, '').split('/')[0]}`;
-        const res = await fetchJsonWithTimeout(
-          `https://urlscan.io/api/v1/search/?q=${encodeURIComponent(q)}&size=5`,
-          { headers: { 'API-Key': urlScanKey } }
-        );
-        if (!res.ok) {
-          resultsToPersist.push({
-            provider: 'URLScan.io',
-            providerStatus: 'error',
-            riskLevel: 'Unknown',
-            abuseScore: null,
-            country: null,
-            asn: null,
-            reputationSummary: `URLScan.io returned HTTP ${res.status}.`,
-            evidence: res.json,
-            conclusion: 'URLScan.io search error.',
-            isDemo: false,
-          });
-        } else {
-          const results = Array.isArray(res.json.results) ? res.json.results : [];
-          resultsToPersist.push({
-            provider: 'URLScan.io',
-            providerStatus: 'ok',
-            riskLevel: results.length > 0 ? 'Medium' : 'Unknown',
-            abuseScore: null,
-            country: null,
-            asn: null,
-            reputationSummary: `Found ${results.length} historical URLScan.io scan snapshots.`,
-            evidence: { total: res.json.total, sampleCount: results.length },
-            conclusion:
-              results.length > 0
-                ? 'Historical scan records found on URLScan.io.'
-                : 'No prior URLScan.io scans recorded (absence of scans does not imply safety).',
-            isDemo: false,
-          });
-        }
-      } catch (err) {
+    try {
+      const q =
+        type === 'ip'
+          ? `ip:${value}`
+          : `domain:${value.replace(/^https?:\/\//i, '').split('/')[0]}`;
+      const headers: Record<string, string> = {};
+      if (urlScanKey) headers['API-Key'] = urlScanKey;
+
+      const res = await fetchJsonWithTimeout(
+        `https://urlscan.io/api/v1/search/?q=${encodeURIComponent(q)}&size=5`,
+        { headers }
+      );
+      if (!res.ok) {
         resultsToPersist.push({
           provider: 'URLScan.io',
           providerStatus: 'error',
@@ -449,12 +409,51 @@ export async function lookupThreatIntelligence(params: {
           abuseScore: null,
           country: null,
           asn: null,
-          reputationSummary: err instanceof Error ? err.message : 'URLScan.io request failed.',
-          evidence: {},
-          conclusion: 'URLScan.io request error.',
+          reputationSummary: `URLScan.io returned HTTP ${res.status}.`,
+          evidence: res.json,
+          conclusion: 'URLScan.io search error.',
+          isDemo: false,
+        });
+      } else {
+        const results = Array.isArray(res.json.results)
+          ? (res.json.results as Record<string, unknown>[])
+          : [];
+        const firstPage = (results[0]?.page || {}) as Record<string, unknown>;
+        const country = typeof firstPage.country === 'string' ? firstPage.country : null;
+        const asn = typeof firstPage.asn === 'string' ? firstPage.asn : null;
+        resultsToPersist.push({
+          provider: 'URLScan.io',
+          providerStatus: 'ok',
+          riskLevel: results.length > 0 ? 'Medium' : 'Unknown',
+          abuseScore: null,
+          country,
+          asn,
+          reputationSummary: `Found ${results.length} historical URLScan.io scan snapshot(s)${urlScanKey ? '' : ' (Public Search Tier)'}.`,
+          evidence: {
+            total: res.json.total,
+            sampleCount: results.length,
+            latestScan: firstPage,
+          },
+          conclusion:
+            results.length > 0
+              ? 'Historical scan records retrieved from URLScan.io.'
+              : 'No prior URLScan.io scans recorded (absence of scans does not imply safety).',
           isDemo: false,
         });
       }
+    } catch (err) {
+      resultsToPersist.push({
+        provider: 'URLScan.io',
+        providerStatus: 'error',
+        riskLevel: 'Unknown',
+        abuseScore: null,
+        country: null,
+        asn: null,
+        reputationSummary: err instanceof Error ? err.message : 'URLScan.io request failed.',
+        evidence: {},
+        conclusion: 'URLScan.io request error.',
+        isDemo: false,
+      });
     }
   }
 
