@@ -1,0 +1,66 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: threatlens-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${SQL_USER:-threatlens}
+      POSTGRES_PASSWORD: ${SQL_PASSWORD:-threatlens_change_me}
+      POSTGRES_DB: ${SQL_DB_NAME:-threatlens}
+    ports:
+      - "5432:5432"
+    volumes:
+      - threatlens_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SQL_USER:-threatlens} -d ${SQL_DB_NAME:-threatlens}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db-migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: threatlens-db-migrate
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SQL_HOST: ${SQL_HOST:-postgres}
+      SQL_DB_NAME: ${SQL_DB_NAME:-threatlens}
+      SQL_ADMIN_USER: ${SQL_ADMIN_USER:-threatlens}
+      SQL_ADMIN_PASSWORD: ${SQL_ADMIN_PASSWORD:-threatlens_change_me}
+    command: ["./node_modules/.bin/drizzle-kit", "push", "--config=src/db/drizzle.config.ts", "--force"]
+
+  threatlens:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: threatlens-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      SQL_HOST: ${SQL_HOST:-postgres}
+      SQL_USER: ${SQL_USER:-threatlens}
+      SQL_PASSWORD: ${SQL_PASSWORD:-threatlens_change_me}
+      SQL_DB_NAME: ${SQL_DB_NAME:-threatlens}
+      SQL_ADMIN_USER: ${SQL_ADMIN_USER:-threatlens}
+      SQL_ADMIN_PASSWORD: ${SQL_ADMIN_PASSWORD:-threatlens_change_me}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
+      URLSCAN_API_KEY: ${URLSCAN_API_KEY:-}
+      NVD_API_KEY: ${NVD_API_KEY:-}
+      URLHAUS_AUTH_KEY: ${URLHAUS_AUTH_KEY:-}
+
+volumes:
+  threatlens_pgdata:
