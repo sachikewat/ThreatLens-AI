@@ -1,0 +1,8 @@
+{
+  "name": "SentinelAI",
+  "description": "Autonomous cybersecurity investigation agent for alert triage, threat intelligence correlation, MITRE ATT&CK mapping, incident reporting, and human-approved containment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
