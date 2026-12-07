@@ -192,6 +192,16 @@ const SCHEMA_STATEMENTS = [
     generated_by TEXT NOT NULL,
     generated_at TIMESTAMP DEFAULT NOW() NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS auth_configs (
+    id SERIAL PRIMARY KEY,
+    config_key TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    updated_by TEXT NOT NULL,
+    updated_at TIMESTAMP DEFAULT NOW() NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW() NOT NULL
+  )`,
 ];
 
 export async function ensureDatabaseSchema(): Promise<void> {
@@ -201,11 +211,16 @@ export async function ensureDatabaseSchema(): Promise<void> {
       const check = await pool.query<{
         roles_tbl: string | null;
         reports_tbl: string | null;
+        auth_configs_tbl: string | null;
       }>(
-        "SELECT to_regclass('public.roles') AS roles_tbl, to_regclass('public.reports') AS reports_tbl"
+        "SELECT to_regclass('public.roles') AS roles_tbl, to_regclass('public.reports') AS reports_tbl, to_regclass('public.auth_configs') AS auth_configs_tbl"
       );
 
-      if (check.rows[0]?.roles_tbl && check.rows[0]?.reports_tbl) {
+      if (
+        check.rows[0]?.roles_tbl &&
+        check.rows[0]?.reports_tbl &&
+        check.rows[0]?.auth_configs_tbl
+      ) {
         return;
       }
 

@@ -228,6 +228,13 @@ export interface ProviderConfigStatus {
   urlHausPublicEnabled: boolean;
 }
 
+export interface ReviewerAccessStatus {
+  configured: boolean;
+  source: 'env' | 'database' | 'unconfigured';
+  email: string;
+  enabled: boolean;
+}
+
 export interface WorkspaceBootstrapResponse {
   user: AuthUser;
   alerts: SecurityAlertRecord[];
@@ -243,4 +250,5 @@ export interface WorkspaceBootstrapResponse {
   mcpIntegrations: McpIntegrationRecord[];
   auditLogs: AuditLogRecord[];
   providers: ProviderConfigStatus;
+  reviewerAccess?: ReviewerAccessStatus;
 }

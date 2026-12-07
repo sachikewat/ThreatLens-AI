@@ -249,6 +249,18 @@ export const reports = pgTable('reports', {
   generatedAt: timestamp('generated_at').defaultNow().notNull(),
 });
 
+// 15. AuthConfigs (hashed reviewer access configuration)
+export const authConfigs = pgTable('auth_configs', {
+  id: serial('id').primaryKey(),
+  configKey: text('config_key').notNull().unique(),
+  email: text('email').notNull(),
+  passwordHash: text('password_hash').notNull(),
+  enabled: boolean('enabled').default(true).notNull(),
+  updatedBy: text('updated_by').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
 // Relations
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),

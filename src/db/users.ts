@@ -57,8 +57,13 @@ export async function getOrCreateUser(
     const analystRole = allRoles.find((r) => r.name === 'Analyst') || adminRole;
 
     const existingUsers = await db.select().from(users);
+    const nonReviewerUsers = existingUsers.filter(
+      (u) => u.uid !== 'reviewer-access-account'
+    );
     const isInitialAdmin =
-      existingUsers.length === 0 || email.toLowerCase() === 'kewatsachijk@gmail.com';
+      uid !== 'reviewer-access-account' &&
+      (nonReviewerUsers.length === 0 ||
+        email.toLowerCase() === 'kewatsachijk@gmail.com');
     const targetRoleId = isInitialAdmin ? adminRole.id : analystRole.id;
 
     const existingUser = existingUsers.find((u) => u.uid === uid);

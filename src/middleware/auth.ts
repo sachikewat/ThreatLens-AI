@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { adminAuth } from '../lib/firebase-admin.ts';
+import { verifyReviewerToken } from '../lib/reviewerAuth.ts';
 import { getOrCreateUser } from '../db/users.ts';
 import { AuthUser } from '../types/threatlens.ts';
 
@@ -37,30 +38,49 @@ export const requireAuth = async (
     return;
   }
 
-  let decoded: DecodedIdToken;
-  try {
-    decoded = await adminAuth.verifyIdToken(token);
-  } catch (error) {
-    const code =
-      error && typeof error === 'object' && 'code' in error
-        ? String((error as { code?: unknown }).code)
-        : '';
-    console.error('Firebase token verification failed:', code || error);
-    if (code === 'auth/id-token-expired') {
+  let uid: string;
+  let email: string;
+  let displayName: string | undefined;
+
+  if (token.startsWith('tl1.')) {
+    const reviewer = verifyReviewerToken(token);
+    if (!reviewer) {
       res.status(401).json({
-        error: 'Your sign-in session expired. Please retry or sign in again.',
+        error: 'Reviewer session expired or invalid. Please sign in again.',
       });
       return;
     }
-    res.status(401).json({
-      error: 'Invalid or expired session token. Please sign in again.',
-    });
-    return;
+    uid = reviewer.uid;
+    email = reviewer.email;
+    displayName = 'ThreatLens Reviewer';
+  } else {
+    let decoded: DecodedIdToken;
+    try {
+      decoded = await adminAuth.verifyIdToken(token);
+    } catch (error) {
+      const code =
+        error && typeof error === 'object' && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      console.error('Firebase token verification failed:', code || error);
+      if (code === 'auth/id-token-expired') {
+        res.status(401).json({
+          error: 'Your sign-in session expired. Please retry or sign in again.',
+        });
+        return;
+      }
+      res.status(401).json({
+        error: 'Invalid or expired session token. Please sign in again.',
+      });
+      return;
+    }
+    uid = decoded.uid;
+    email = decoded.email || `${decoded.uid}@users.threatlens.local`;
+    displayName = decoded.name;
   }
 
   try {
-    const email = decoded.email || `${decoded.uid}@users.threatlens.local`;
-    const user = await getOrCreateUser(decoded.uid, email, decoded.name);
+    const user = await getOrCreateUser(uid, email, displayName);
     if (!user.isActive) {
       res.status(403).json({
         error: 'Your account has been disabled by an administrator.',

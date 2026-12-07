@@ -34,6 +34,13 @@ import {
   getProviderConfigStatus,
   lookupThreatIntelligence,
 } from './src/services/threatIntel.ts';
+import {
+  authenticateReviewer,
+  getReviewerStatus,
+  ReviewerAuthError,
+  setupInitialReviewerCredentials,
+  updateReviewerConfigByAdmin,
+} from './src/lib/reviewerAuth.ts';
 import { McpToolConfig, Severity } from './src/types/threatlens.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -74,6 +81,8 @@ async function buildBootstrapPayload(user: AuthRequest['authUser']) {
   const indicatorMap = new Map(indicatorRows.map((i) => [i.id, i]));
   const incidentMap = new Map(incidentRows.map((i) => [i.id, i]));
 
+  const reviewerAccess = await getReviewerStatus();
+
   return {
     user,
     alerts: alertRows,
@@ -96,6 +105,7 @@ async function buildBootstrapPayload(user: AuthRequest['authUser']) {
     mcpIntegrations: mcpRows,
     auditLogs: auditRows,
     providers: getProviderConfigStatus(),
+    reviewerAccess,
   };
 }
 
@@ -114,8 +124,83 @@ async function startServer() {
 
   app.use('/api', apiLimiter);
 
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 25,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many authentication attempts. Please wait a few minutes.' },
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'ThreatLens AI' });
+  });
+
+  // Reviewer credentials status, first-run setup, login, and admin management
+  app.get('/api/auth/reviewer-status', async (_req, res) => {
+    try {
+      const status = await getReviewerStatus();
+      res.json(status);
+    } catch (error) {
+      console.error('Reviewer status error:', error);
+      res.status(500).json({ error: 'Failed to check reviewer access status.' });
+    }
+  });
+
+  app.post('/api/auth/reviewer-setup', authLimiter, async (req, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const email = typeof body.email === 'string' ? body.email : '';
+      const password = typeof body.password === 'string' ? body.password : '';
+      const result = await setupInitialReviewerCredentials(email, password);
+      res.json(result);
+    } catch (error) {
+      if (error instanceof ReviewerAuthError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      console.error('Reviewer setup error:', error);
+      res.status(500).json({ error: 'Failed to set up reviewer credentials.' });
+    }
+  });
+
+  app.post('/api/auth/reviewer-login', authLimiter, async (req, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const email = typeof body.email === 'string' ? body.email : '';
+      const password = typeof body.password === 'string' ? body.password : '';
+      const result = await authenticateReviewer(email, password);
+      res.json(result);
+    } catch (error) {
+      if (error instanceof ReviewerAuthError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      console.error('Reviewer login error:', error);
+      res.status(500).json({ error: 'Reviewer authentication failed.' });
+    }
+  });
+
+  app.post('/api/auth/reviewer-config', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const email = typeof body.email === 'string' ? body.email : undefined;
+      const password = typeof body.password === 'string' ? body.password : undefined;
+      const enabled = typeof body.enabled === 'boolean' ? body.enabled : undefined;
+      const status = await updateReviewerConfigByAdmin(
+        req.authUser!.email,
+        req.authUser!.role,
+        { email, password, enabled }
+      );
+      res.json({ status });
+    } catch (error) {
+      if (error instanceof ReviewerAuthError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      console.error('Update reviewer config error:', error);
+      res.status(500).json({ error: 'Failed to update reviewer credentials.' });
+    }
   });
 
   // Bootstrap all SOC workspace data for authenticated user

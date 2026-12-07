@@ -79,6 +79,7 @@ const PAGE_LABELS: Record<NavPage, string> = {
 
 export default function App() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [reviewerToken, setReviewerToken] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceBootstrapResponse | null>(null);
@@ -95,8 +96,12 @@ export default function App() {
   const [liveEvidence, setLiveEvidence] = useState<InvestigationEvidenceRecord[]>([]);
 
   const currentUserRef = useRef<User | null>(null);
+  const reviewerTokenRef = useRef<string | null>(null);
 
   const getToken = useCallback(async (forceRefresh = false): Promise<string> => {
+    if (reviewerTokenRef.current) {
+      return reviewerTokenRef.current;
+    }
     const u = currentUserRef.current || auth.currentUser;
     if (!u) throw new Error('Authentication required.');
     return u.getIdToken(forceRefresh);
@@ -115,12 +120,17 @@ export default function App() {
       };
 
       let res = await execute(false);
-      if (res.status === 401) {
+      if (res.status === 401 && !reviewerTokenRef.current) {
         res = await execute(true);
       }
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 401 && reviewerTokenRef.current) {
+          reviewerTokenRef.current = null;
+          setReviewerToken(null);
+          setWorkspace(null);
+        }
         throw new Error(
           (data as { error?: string }).error || `Request failed (${res.status})`
         );
@@ -156,8 +166,10 @@ export default function App() {
       setFirebaseUser(user);
       setAuthReady(true);
       if (user) {
+        reviewerTokenRef.current = null;
+        setReviewerToken(null);
         await loadWorkspace();
-      } else {
+      } else if (!reviewerTokenRef.current) {
         setWorkspace(null);
       }
     });
@@ -181,8 +193,59 @@ export default function App() {
     }
   };
 
+  const handleReviewerAuth = async (
+    endpoint: '/api/auth/reviewer-login' | '/api/auth/reviewer-setup',
+    email: string,
+    password: string
+  ) => {
+    setAuthError(null);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      token?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.token) {
+      throw new Error(data.error || 'Reviewer authentication failed.');
+    }
+    reviewerTokenRef.current = data.token;
+    setReviewerToken(data.token);
+    await loadWorkspace();
+  };
+
+  const handleReviewerSignIn = (email: string, password: string) =>
+    handleReviewerAuth('/api/auth/reviewer-login', email, password);
+
+  const handleReviewerSetup = (email: string, password: string) =>
+    handleReviewerAuth('/api/auth/reviewer-setup', email, password);
+
+  const handleUpdateReviewerConfig = async (payload: {
+    email?: string;
+    password?: string;
+    enabled?: boolean;
+  }) => {
+    const res = await apiRequest<{
+      status: WorkspaceBootstrapResponse['reviewerAccess'];
+    }>('/api/auth/reviewer-config', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setWorkspace((prev) =>
+      prev ? { ...prev, reviewerAccess: res.status } : prev
+    );
+  };
+
   const handleSignOut = async () => {
-    await signOut(auth);
+    reviewerTokenRef.current = null;
+    setReviewerToken(null);
+    if (firebaseUser) {
+      await signOut(auth);
+    }
+    setAuthError(null);
+    setGlobalError(null);
     setWorkspace(null);
     setActivePage('dashboard');
   };
@@ -247,7 +310,7 @@ export default function App() {
       };
 
       let response = await executeInvestigation(false);
-      if (response.status === 401) {
+      if (response.status === 401 && !reviewerTokenRef.current) {
         response = await executeInvestigation(true);
       }
 
@@ -470,8 +533,15 @@ export default function App() {
     );
   }
 
-  if (!firebaseUser) {
-    return <LoginView onGoogleSignIn={handleGoogleSignIn} error={authError} />;
+  if (!firebaseUser && !reviewerToken) {
+    return (
+      <LoginView
+        onGoogleSignIn={handleGoogleSignIn}
+        onReviewerSignIn={handleReviewerSignIn}
+        onReviewerSetup={handleReviewerSetup}
+        error={authError}
+      />
+    );
   }
 
   if (!workspace && loadingWorkspace) {
@@ -810,6 +880,7 @@ export default function App() {
                 workspace={workspace}
                 onLoadDemo={handleLoadDemo}
                 onClearDemo={handleClearDemo}
+                onUpdateReviewerConfig={handleUpdateReviewerConfig}
               />
             )}
 
