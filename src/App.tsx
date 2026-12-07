@@ -104,13 +104,21 @@ export default function App() {
 
   const apiRequest = useCallback(
     async <T,>(url: string, init: RequestInit = {}): Promise<T> => {
-      const token = await getToken(false);
-      const headers = new Headers(init.headers || {});
-      headers.set('Authorization', `Bearer ${token}`);
-      if (init.body && !headers.has('Content-Type')) {
-        headers.set('Content-Type', 'application/json');
+      const execute = async (forceRefresh: boolean) => {
+        const token = await getToken(forceRefresh);
+        const headers = new Headers(init.headers || {});
+        headers.set('Authorization', `Bearer ${token}`);
+        if (init.body && !headers.has('Content-Type')) {
+          headers.set('Content-Type', 'application/json');
+        }
+        return fetch(url, { ...init, headers });
+      };
+
+      let res = await execute(false);
+      if (res.status === 401) {
+        res = await execute(true);
       }
-      const res = await fetch(url, { ...init, headers });
+
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(
@@ -226,15 +234,22 @@ export default function App() {
     setGlobalError(null);
 
     try {
-      const token = await getToken(false);
-      const response = await fetch(`/api/investigate/${incidentId}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ demoMode }),
-      });
+      const executeInvestigation = async (forceRefresh: boolean) => {
+        const token = await getToken(forceRefresh);
+        return fetch(`/api/investigate/${incidentId}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ demoMode }),
+        });
+      };
+
+      let response = await executeInvestigation(false);
+      if (response.status === 401) {
+        response = await executeInvestigation(true);
+      }
 
       if (!response.ok || !response.body) {
         const errBody = await response.json().catch(() => ({}));

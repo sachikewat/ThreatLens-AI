@@ -1,10 +1,12 @@
 import { eq } from 'drizzle-orm';
+import { ensureDatabaseSchema } from './bootstrapSchema.ts';
 import { db } from '../db/index.ts';
 import { auditLogs, roles, users } from '../db/schema.ts';
 import { AuthUser, UserRole } from '../types/threatlens.ts';
 
 export async function ensureBaseRoles() {
   try {
+    await ensureDatabaseSchema();
     const existing = await db.select().from(roles);
     if (existing.length === 0) {
       await db

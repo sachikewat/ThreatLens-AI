@@ -13,6 +13,7 @@ import {
   threatIndicators,
   threatIntelligenceResults,
 } from './schema.ts';
+import { ensureDatabaseSchema } from './bootstrapSchema.ts';
 import { ensureBaseRoles, writeAuditLog } from './users.ts';
 
 const MITRE_CATALOG = [
@@ -221,6 +222,7 @@ const DEFAULT_MCP_SERVERS = [
 
 export async function ensureSystemSeeds() {
   try {
+    await ensureDatabaseSchema();
     await ensureBaseRoles();
 
     const existingMcp = await db.select().from(mcpIntegrations);
