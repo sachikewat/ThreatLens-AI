@@ -4,14 +4,14 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package.json ./
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 COPY tsconfig.json vite.config.ts index.html metadata.json firebase-applet-config.json server.ts ./
 COPY src ./src
 
 RUN npm run build \
-  && npm prune --omit=dev \
-  && npm install --no-save tsx \
+  && npm prune --omit=dev --legacy-peer-deps \
+  && npm install --no-save --legacy-peer-deps tsx \
   && npm cache clean --force
 
 FROM node:22-alpine AS runner
