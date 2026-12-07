@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   Bell,
@@ -13,7 +12,6 @@ import {
   KeyRound,
   LayoutDashboard,
   Loader2,
-  LogOut,
   Menu,
   Plug,
   Shield,
@@ -28,14 +26,12 @@ import { EventCorrelationView } from './components/EventCorrelationView';
 import { IncidentManagementView } from './components/IncidentManagementView';
 import { InvestigationReportsView } from './components/InvestigationReportsView';
 import { LogAnalysisView } from './components/LogAnalysisView';
-import { LoginView } from './components/LoginView';
 import { McpIntegrationsView } from './components/McpIntegrationsView';
 import { MitreAttackView } from './components/MitreAttackView';
 import { SecurityAlertsView } from './components/SecurityAlertsView';
 import { SettingsView } from './components/SettingsView';
 import { ThreatIntelligenceView } from './components/ThreatIntelligenceView';
 import { UserManagementView } from './components/UserManagementView';
-import { auth, googleAuthProvider } from './lib/firebase';
 import {
   AuthUser,
   IncidentStatus,
@@ -78,12 +74,8 @@ const PAGE_LABELS: Record<NavPage, string> = {
 };
 
 export default function App() {
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [reviewerToken, setReviewerToken] = useState<string | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceBootstrapResponse | null>(null);
-  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(true);
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
@@ -95,49 +87,22 @@ export default function App() {
   const [livePhase, setLivePhase] = useState('');
   const [liveEvidence, setLiveEvidence] = useState<InvestigationEvidenceRecord[]>([]);
 
-  const currentUserRef = useRef<User | null>(null);
-  const reviewerTokenRef = useRef<string | null>(null);
-
-  const getToken = useCallback(async (forceRefresh = false): Promise<string> => {
-    if (reviewerTokenRef.current) {
-      return reviewerTokenRef.current;
-    }
-    const u = currentUserRef.current || auth.currentUser;
-    if (!u) throw new Error('Authentication required.');
-    return u.getIdToken(forceRefresh);
-  }, []);
-
   const apiRequest = useCallback(
     async <T,>(url: string, init: RequestInit = {}): Promise<T> => {
-      const execute = async (forceRefresh: boolean) => {
-        const token = await getToken(forceRefresh);
-        const headers = new Headers(init.headers || {});
-        headers.set('Authorization', `Bearer ${token}`);
-        if (init.body && !headers.has('Content-Type')) {
-          headers.set('Content-Type', 'application/json');
-        }
-        return fetch(url, { ...init, headers });
-      };
-
-      let res = await execute(false);
-      if (res.status === 401 && !reviewerTokenRef.current) {
-        res = await execute(true);
+      const headers = new Headers(init.headers || {});
+      if (init.body && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
       }
-
+      const res = await fetch(url, { ...init, headers });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (res.status === 401 && reviewerTokenRef.current) {
-          reviewerTokenRef.current = null;
-          setReviewerToken(null);
-          setWorkspace(null);
-        }
         throw new Error(
           (data as { error?: string }).error || `Request failed (${res.status})`
         );
       }
       return data as T;
     },
-    [getToken]
+    []
   );
 
   const loadWorkspace = useCallback(async () => {
@@ -161,94 +126,8 @@ export default function App() {
   }, [apiRequest]);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      currentUserRef.current = user;
-      setFirebaseUser(user);
-      setAuthReady(true);
-      if (user) {
-        reviewerTokenRef.current = null;
-        setReviewerToken(null);
-        await loadWorkspace();
-      } else if (!reviewerTokenRef.current) {
-        setWorkspace(null);
-      }
-    });
-    return () => unsub();
+    void loadWorkspace();
   }, [loadWorkspace]);
-
-  const handleGoogleSignIn = async () => {
-    setAuthError(null);
-    try {
-      await signInWithPopup(auth, googleAuthProvider);
-    } catch (err) {
-      const raw = err instanceof Error ? err.message : 'Google Sign-In failed.';
-      if (raw.includes('auth/unauthorized-domain')) {
-        const host = window.location.hostname;
-        setAuthError(
-          `Domain "${host}" is not authorized in Firebase Authentication. Add "${host}" under Firebase Console → Project "continual-fold-bc70r" → Authentication → Settings → Authorized domains, then refresh and sign in again.`
-        );
-      } else {
-        setAuthError(raw);
-      }
-    }
-  };
-
-  const handleReviewerAuth = async (
-    endpoint: '/api/auth/reviewer-login' | '/api/auth/reviewer-setup',
-    email: string,
-    password: string
-  ) => {
-    setAuthError(null);
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
-      token?: string;
-      error?: string;
-    };
-    if (!res.ok || !data.token) {
-      throw new Error(data.error || 'Reviewer authentication failed.');
-    }
-    reviewerTokenRef.current = data.token;
-    setReviewerToken(data.token);
-    await loadWorkspace();
-  };
-
-  const handleReviewerSignIn = (email: string, password: string) =>
-    handleReviewerAuth('/api/auth/reviewer-login', email, password);
-
-  const handleReviewerSetup = (email: string, password: string) =>
-    handleReviewerAuth('/api/auth/reviewer-setup', email, password);
-
-  const handleUpdateReviewerConfig = async (payload: {
-    email?: string;
-    password?: string;
-    enabled?: boolean;
-  }) => {
-    const res = await apiRequest<{
-      status: WorkspaceBootstrapResponse['reviewerAccess'];
-    }>('/api/auth/reviewer-config', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    setWorkspace((prev) =>
-      prev ? { ...prev, reviewerAccess: res.status } : prev
-    );
-  };
-
-  const handleSignOut = async () => {
-    reviewerTokenRef.current = null;
-    setReviewerToken(null);
-    if (firebaseUser) {
-      await signOut(auth);
-    }
-    setAuthError(null);
-    setGlobalError(null);
-    setWorkspace(null);
-    setActivePage('dashboard');
-  };
 
   // Workspace mutation handlers
   const handleLoadDemo = async () => {
@@ -297,22 +176,13 @@ export default function App() {
     setGlobalError(null);
 
     try {
-      const executeInvestigation = async (forceRefresh: boolean) => {
-        const token = await getToken(forceRefresh);
-        return fetch(`/api/investigate/${incidentId}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ demoMode }),
-        });
-      };
-
-      let response = await executeInvestigation(false);
-      if (response.status === 401 && !reviewerTokenRef.current) {
-        response = await executeInvestigation(true);
-      }
+      const response = await fetch(`/api/investigate/${incidentId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ demoMode }),
+      });
 
       if (!response.ok || !response.body) {
         const errBody = await response.json().catch(() => ({}));
@@ -524,26 +394,6 @@ export default function App() {
     return res.users;
   };
 
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-[#060911] text-slate-300 flex items-center justify-center gap-2 text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
-        <span>Initializing ThreatLens AI...</span>
-      </div>
-    );
-  }
-
-  if (!firebaseUser && !reviewerToken) {
-    return (
-      <LoginView
-        onGoogleSignIn={handleGoogleSignIn}
-        onReviewerSignIn={handleReviewerSignIn}
-        onReviewerSetup={handleReviewerSetup}
-        error={authError}
-      />
-    );
-  }
-
   if (!workspace && loadingWorkspace) {
     return (
       <div className="min-h-screen bg-[#060911] text-slate-300 flex items-center justify-center gap-2 text-sm">
@@ -559,22 +409,13 @@ export default function App() {
         <div className="text-sm text-red-300 max-w-md">
           {globalError || 'Unable to connect to ThreatLens AI workspace.'}
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={loadWorkspace}
-            className="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg"
-          >
-            Retry Connection
-          </button>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="px-4 py-2 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg"
-          >
-            Sign Out
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={loadWorkspace}
+          className="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg"
+        >
+          Retry Connection
+        </button>
       </div>
     );
   }
@@ -679,7 +520,7 @@ export default function App() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800/90 space-y-2 text-xs">
+        <div className="p-4 border-t border-slate-800/90 space-y-1.5 text-xs">
           <div className="text-slate-300 font-medium truncate">
             {workspace.user.displayName}
           </div>
@@ -687,14 +528,6 @@ export default function App() {
             <span className="truncate">{workspace.user.email}</span>
             <span className="text-cyan-400 font-medium ml-2">{workspace.user.role}</span>
           </div>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs text-slate-300 bg-[#0D1320] hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
         </div>
       </aside>
 
@@ -880,7 +713,6 @@ export default function App() {
                 workspace={workspace}
                 onLoadDemo={handleLoadDemo}
                 onClearDemo={handleClearDemo}
-                onUpdateReviewerConfig={handleUpdateReviewerConfig}
               />
             )}
 
