@@ -161,7 +161,15 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleAuthProvider);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google Sign-In failed.');
+      const raw = err instanceof Error ? err.message : 'Google Sign-In failed.';
+      if (raw.includes('auth/unauthorized-domain')) {
+        const host = window.location.hostname;
+        setAuthError(
+          `Domain "${host}" is not authorized in Firebase Authentication. Add "${host}" under Firebase Console → Project "continual-fold-bc70r" → Authentication → Settings → Authorized domains, then refresh and sign in again.`
+        );
+      } else {
+        setAuthError(raw);
+      }
     }
   };
 
