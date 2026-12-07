@@ -77,6 +77,14 @@ export const requireAuth = async (
   }
 
   try {
+    if (!process.env.DATABASE_URL?.trim() && !process.env.SQL_HOST?.trim()) {
+      res.status(500).json({
+        error:
+          'DATABASE_URL is not configured on this server. On Render, create a PostgreSQL database and add its Internal Database URL as DATABASE_URL in your Web Service Environment Variables.',
+      });
+      return;
+    }
+
     const user = await getOrCreateUser(uid, email, displayName);
     if (!user.isActive) {
       res.status(403).json({
@@ -95,11 +103,13 @@ export const requireAuth = async (
       detail.includes('etimedout') ||
       detail.includes('28p01') ||
       detail.includes('3d000') ||
-      detail.includes('password authentication')
+      detail.includes('password authentication') ||
+      detail.includes('does not support ssl') ||
+      detail.includes('ssl')
     ) {
       res.status(500).json({
         error:
-          'Unable to connect to the PostgreSQL database. Verify DATABASE_URL or SQL connection environment variables on the server.',
+          'Unable to connect to the PostgreSQL database. On Render, verify DATABASE_URL uses the Internal Database URL from your Render PostgreSQL instance (or External URL with ?sslmode=require).',
       });
       return;
     }

@@ -6,17 +6,59 @@ declare global {
   var _postgresPool: Pool | undefined;
 }
 
+function resolveSslConfig(databaseUrl: string): { rejectUnauthorized: boolean } | undefined {
+  const lower = databaseUrl.toLowerCase();
+  if (lower.includes('sslmode=disable')) {
+    return undefined;
+  }
+
+  let hostname = '';
+  try {
+    hostname = new URL(databaseUrl).hostname.toLowerCase();
+  } catch {
+    hostname = '';
+  }
+
+  const isLocalOrInternalHost =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === 'postgres' ||
+    (hostname.length > 0 && !hostname.includes('.'));
+
+  if (
+    isLocalOrInternalHost &&
+    !lower.includes('sslmode=require') &&
+    !lower.includes('ssl=true')
+  ) {
+    return undefined;
+  }
+
+  const requiresSsl =
+    lower.includes('sslmode=require') ||
+    lower.includes('sslmode=no-verify') ||
+    lower.includes('ssl=true') ||
+    hostname.endsWith('.render.com') ||
+    lower.includes('.render.com') ||
+    lower.includes('neon.tech') ||
+    lower.includes('supabase.');
+
+  if (requiresSsl) {
+    return { rejectUnauthorized: false };
+  }
+
+  return process.env.NODE_ENV === 'production' && !isLocalOrInternalHost
+    ? { rejectUnauthorized: false }
+    : undefined;
+}
+
 export const createPool = () => {
   if (!global._postgresPool) {
     const databaseUrl = process.env.DATABASE_URL?.trim();
     if (databaseUrl) {
-      const needsSsl =
-        databaseUrl.includes('sslmode=require') ||
-        databaseUrl.includes('render.com') ||
-        (process.env.NODE_ENV === 'production' && !databaseUrl.includes('localhost') && !databaseUrl.includes('@postgres:'));
+      const ssl = resolveSslConfig(databaseUrl);
       global._postgresPool = new Pool({
         connectionString: databaseUrl,
-        ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+        ...(ssl ? { ssl } : {}),
         max: 10,
         connectionTimeoutMillis: 15000,
       });
