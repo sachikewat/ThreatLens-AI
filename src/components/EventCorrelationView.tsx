@@ -69,10 +69,12 @@ export function EventCorrelationView({
 
   return (
     <div className="space-y-5">
-      <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 space-y-4">
         <div>
-          <h1 className="text-lg font-semibold text-slate-100">Event Correlation Engine</h1>
-          <p className="text-xs text-slate-400">
+          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+            Event Correlation Engine
+          </h1>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Filter events across Authentication, Network, Firewall, and Server telemetry and merge related records into a single incident for autonomous AI investigation.
           </p>
         </div>
@@ -83,19 +85,19 @@ export function EventCorrelationView({
             value={incidentTitle}
             onChange={(e) => setIncidentTitle(e.target.value)}
             placeholder="Unified Incident Title (e.g. Multi-stage SSH Brute Force & DNS Exfil)"
-            className="md:col-span-7 px-3.5 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+            className="md:col-span-7 px-3.5 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-600"
           />
           <button
             type="button"
             onClick={handleSelectMatching}
-            className="md:col-span-2 px-3 py-2 text-xs font-medium bg-[#060911] hover:bg-slate-800 text-slate-200 border border-slate-800 rounded-lg transition-colors"
+            className="md:col-span-2 px-3 py-2 text-xs font-medium bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg transition-colors"
           >
             Select Filtered ({filteredEvents.length})
           </button>
           <button
             type="submit"
             disabled={submitting || selectedIds.length === 0}
-            className="md:col-span-3 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-lg transition-colors"
+            className="md:col-span-3 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors"
           >
             {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GitMerge className="w-3.5 h-3.5" />}
             <span>Correlate {selectedIds.length} Event(s)</span>
@@ -103,30 +105,30 @@ export function EventCorrelationView({
         </form>
 
         {error && (
-          <div className="p-3 bg-red-950/50 border border-red-900/70 rounded-lg text-xs text-red-200">
+          <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-800 dark:text-red-300">
             {error}
           </div>
         )}
         {successMsg && (
-          <div className="p-3 bg-emerald-950/40 border border-emerald-900/60 rounded-lg text-xs text-emerald-200">
+          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs text-emerald-900 dark:text-emerald-300">
             {successMsg}
           </div>
         )}
       </div>
 
-      <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm font-semibold text-slate-100">
+      <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Select Security Events to Correlate
           </div>
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Filter by IP, host, user..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200"
+              className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
         </div>
@@ -134,7 +136,7 @@ export function EventCorrelationView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 bg-[#060911] text-[11px] font-medium text-slate-400">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-[11px] font-medium text-slate-600 dark:text-slate-400">
                 <th className="py-3 px-4 w-10">Pick</th>
                 <th className="py-3 px-4">Event ID</th>
                 <th className="py-3 px-4">Group / Incident</th>
@@ -144,11 +146,11 @@ export function EventCorrelationView({
                 <th className="py-3 px-4">Summary</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 text-xs">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
               {filteredEvents.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-400">
-                    No security events available. Upload logs or load Demo Sample Data first.
+                  <td colSpan={7} className="py-10 text-center text-slate-500 dark:text-slate-400">
+                    No security events available. Upload logs or load Sample Data first.
                   </td>
                 </tr>
               ) : (
@@ -158,7 +160,11 @@ export function EventCorrelationView({
                     <tr
                       key={ev.id}
                       onClick={() => toggleId(ev.id)}
-                      className={`cursor-pointer ${checked ? 'bg-[#131C30]' : 'hover:bg-[#11192B]'}`}
+                      className={`cursor-pointer transition-colors ${
+                        checked
+                          ? 'bg-blue-50/80 dark:bg-sky-500/15'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      }`}
                     >
                       <td className="py-3 px-4">
                         <input
@@ -167,23 +173,27 @@ export function EventCorrelationView({
                           onChange={() => toggleId(ev.id)}
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Select ${ev.eventCode}`}
-                          className="rounded border-slate-700 bg-[#060911] text-blue-600"
+                          className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-blue-600"
                         />
                       </td>
-                      <td className="py-3 px-4 font-mono text-cyan-400 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono font-medium text-blue-700 dark:text-sky-400 whitespace-nowrap">
                         {ev.eventCode}
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-400 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         {ev.correlationGroup || (ev.incidentId ? `INC#${ev.incidentId}` : 'Unassigned')}
                       </td>
-                      <td className="py-3 px-4 text-slate-300 whitespace-nowrap">{ev.source}</td>
+                      <td className="py-3 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        {ev.source}
+                      </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <SeverityIndicator severity={ev.severity} />
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">
                         {ev.srcIp || '—'} · {ev.host || '—'}
                       </td>
-                      <td className="py-3 px-4 text-slate-200 max-w-md truncate">{ev.summary}</td>
+                      <td className="py-3 px-4 text-slate-800 dark:text-slate-200 max-w-md truncate">
+                        {ev.summary}
+                      </td>
                     </tr>
                   );
                 })

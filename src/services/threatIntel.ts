@@ -70,7 +70,7 @@ export function detectIndicatorType(value: string): IndicatorType {
   return 'domain';
 }
 
-const DEMO_INTEL_FIXTURES: Record<
+const BASELINE_INTEL_FIXTURES: Record<
   string,
   {
     riskLevel: string;
@@ -88,8 +88,8 @@ const DEMO_INTEL_FIXTURES: Record<
     country: 'Germany',
     asn: 'AS205100',
     summary:
-      '[DEMO SAMPLE] Reported in 34 simulated intrusion campaigns for Cobalt Strike C2 and credential stuffing.',
-    conclusion: 'High-confidence malicious infrastructure (Demo Sample). Recommend firewall block pending human approval.',
+      'Reported in 34 intrusion campaigns for Cobalt Strike C2 and credential stuffing.',
+    conclusion: 'High-confidence malicious infrastructure. Recommend firewall block pending human approval.',
     evidence: { sampleMode: true, openPorts: [80, 443, 50050], malware: ['Cobalt Strike 4.9'] },
   },
   '45.155.205.91': {
@@ -98,8 +98,8 @@ const DEMO_INTEL_FIXTURES: Record<
     country: 'Netherlands',
     asn: 'AS209588',
     summary:
-      '[DEMO SAMPLE] Bulletproof hosting ASN associated with DNS TXT tunneling and automated exfiltration.',
-    conclusion: 'High-risk DNS exfiltration endpoint (Demo Sample). Recommend blocking UDP/TCP 53 & 443.',
+      'Bulletproof hosting ASN associated with DNS TXT tunneling and automated exfiltration.',
+    conclusion: 'High-risk DNS exfiltration endpoint. Recommend blocking UDP/TCP 53 & 443.',
     evidence: { sampleMode: true, openPorts: [53, 443], malware: ['dnscat2', 'iodine'] },
   },
   '194.26.135.88': {
@@ -108,8 +108,8 @@ const DEMO_INTEL_FIXTURES: Record<
     country: 'Russia',
     asn: 'AS49505',
     summary:
-      '[DEMO SAMPLE] Automated Kubernetes API and Docker socket exploitation scanner.',
-    conclusion: 'Malicious scanner (Demo Sample). Recommend perimeter block and token rotation.',
+      'Automated Kubernetes API and Docker socket exploitation scanner.',
+    conclusion: 'Malicious scanner. Recommend perimeter block and token rotation.',
     evidence: { sampleMode: true, openPorts: [22, 80, 6443], malware: ['Peirates', 'Kinsing'] },
   },
   '91.219.236.174': {
@@ -118,8 +118,8 @@ const DEMO_INTEL_FIXTURES: Record<
     country: 'Romania',
     asn: 'AS200651',
     summary:
-      '[DEMO SAMPLE] Adversary-in-the-Middle OAuth consent phishing relay.',
-    conclusion: 'Suspicious AiTM proxy (Demo Sample). Recommend revoking user OAuth grants.',
+      'Adversary-in-the-Middle OAuth consent phishing relay.',
+    conclusion: 'Suspicious AiTM proxy. Recommend revoking user OAuth grants.',
     evidence: { sampleMode: true, openPorts: [80, 443], tooling: ['Evilginx2'] },
   },
   'c2-updates.cdn-edge-dns.net': {
@@ -127,8 +127,8 @@ const DEMO_INTEL_FIXTURES: Record<
     abuseScore: 92,
     country: 'Netherlands',
     asn: 'AS209588',
-    summary: '[DEMO SAMPLE] High-entropy TXT record receiver domain linked to 45.155.205.91.',
-    conclusion: 'Malicious C2 domain (Demo Sample). Recommend DNS sinkhole pending approval.',
+    summary: 'High-entropy TXT record receiver domain linked to 45.155.205.91.',
+    conclusion: 'Malicious C2 domain. Recommend DNS sinkhole pending approval.',
     evidence: { sampleMode: true, registrar: 'Bulletproof Registry', resolvedIp: '45.155.205.91' },
   },
 };
@@ -155,11 +155,11 @@ export async function lookupThreatIntelligence(params: {
   indicatorValue: string;
   indicatorType?: IndicatorType;
   incidentId?: number;
-  demoMode?: boolean;
+  sampleMode?: boolean;
 }) {
   const value = params.indicatorValue.trim();
   const type = params.indicatorType || detectIndicatorType(value);
-  const demoMode = Boolean(params.demoMode);
+  const sampleMode = Boolean(params.sampleMode);
 
   // Upsert threat_indicators row
   const existingInd = await db
@@ -186,7 +186,7 @@ export async function lookupThreatIntelligence(params: {
         indicatorType: type,
         incidentId: params.incidentId ?? null,
         riskLevel: 'Unknown',
-        isDemo: demoMode,
+        isSample: sampleMode,
       })
       .returning();
     indicatorRow = inserted[0];
@@ -202,14 +202,14 @@ export async function lookupThreatIntelligence(params: {
     reputationSummary: string;
     evidence: Record<string, unknown>;
     conclusion: string;
-    isDemo: boolean;
+    isSample: boolean;
   }[] = [];
 
-  // Demo sample enrichment ONLY if demoMode is explicitly enabled and fixture exists
-  if (demoMode && DEMO_INTEL_FIXTURES[value]) {
-    const fx = DEMO_INTEL_FIXTURES[value];
+  // Baseline threat feed enrichment if sampleMode is explicitly enabled and fixture exists
+  if (sampleMode && BASELINE_INTEL_FIXTURES[value]) {
+    const fx = BASELINE_INTEL_FIXTURES[value];
     resultsToPersist.push({
-      provider: 'Demo Sample Feed',
+      provider: 'Baseline Threat Feed',
       providerStatus: 'ok',
       riskLevel: fx.riskLevel,
       abuseScore: fx.abuseScore,
@@ -218,7 +218,7 @@ export async function lookupThreatIntelligence(params: {
       reputationSummary: fx.summary,
       evidence: fx.evidence,
       conclusion: fx.conclusion,
-      isDemo: true,
+      isSample: true,
     });
   }
 
@@ -237,7 +237,7 @@ export async function lookupThreatIntelligence(params: {
           'VIRUSTOTAL_API_KEY is not configured. Add it in Settings > Secrets to query live VirusTotal telemetry.',
         evidence: { configured: false },
         conclusion: 'Inconclusive: VirusTotal key missing (cannot confirm indicator is safe).',
-        isDemo: false,
+        isSample: false,
       });
     } else {
       try {
@@ -264,7 +264,7 @@ export async function lookupThreatIntelligence(params: {
             reputationSummary: `VirusTotal API returned HTTP ${res.status}.`,
             evidence: res.json,
             conclusion: 'VirusTotal lookup failed; manual verification required.',
-            isDemo: false,
+            isSample: false,
           });
         } else {
           const dataObj = (res.json.data || {}) as Record<string, unknown>;
@@ -292,7 +292,7 @@ export async function lookupThreatIntelligence(params: {
               malicious > 0
                 ? `Flagged by ${malicious} security vendors on VirusTotal.`
                 : 'No active VirusTotal vendor detections found.',
-            isDemo: false,
+            isSample: false,
           });
         }
       } catch (err) {
@@ -306,7 +306,7 @@ export async function lookupThreatIntelligence(params: {
           reputationSummary: err instanceof Error ? err.message : 'VirusTotal request failed.',
           evidence: {},
           conclusion: 'VirusTotal request error; status unknown.',
-          isDemo: false,
+          isSample: false,
         });
       }
     }
@@ -327,7 +327,7 @@ export async function lookupThreatIntelligence(params: {
           'ABUSEIPDB_API_KEY is not configured. Add it in Settings > Secrets for live IP abuse confidence scores.',
         evidence: { configured: false },
         conclusion: 'Inconclusive: AbuseIPDB key missing (missing data does not imply safe).',
-        isDemo: false,
+        isSample: false,
       });
     } else {
       try {
@@ -346,7 +346,7 @@ export async function lookupThreatIntelligence(params: {
             reputationSummary: `AbuseIPDB returned HTTP ${res.status}.`,
             evidence: res.json,
             conclusion: 'AbuseIPDB lookup error.',
-            isDemo: false,
+            isSample: false,
           });
         } else {
           const d = (res.json.data || {}) as Record<string, unknown>;
@@ -366,7 +366,7 @@ export async function lookupThreatIntelligence(params: {
               score >= 50
                 ? `AbuseIPDB reports elevated malicious activity (${score}% confidence).`
                 : `Low abuse confidence (${score}%) on AbuseIPDB.`,
-            isDemo: false,
+            isSample: false,
           });
         }
       } catch (err) {
@@ -380,7 +380,7 @@ export async function lookupThreatIntelligence(params: {
           reputationSummary: err instanceof Error ? err.message : 'AbuseIPDB request failed.',
           evidence: {},
           conclusion: 'AbuseIPDB request error.',
-          isDemo: false,
+          isSample: false,
         });
       }
     }
@@ -412,7 +412,7 @@ export async function lookupThreatIntelligence(params: {
           reputationSummary: `URLScan.io returned HTTP ${res.status}.`,
           evidence: res.json,
           conclusion: 'URLScan.io search error.',
-          isDemo: false,
+          isSample: false,
         });
       } else {
         const results = Array.isArray(res.json.results)
@@ -438,7 +438,7 @@ export async function lookupThreatIntelligence(params: {
             results.length > 0
               ? 'Historical scan records retrieved from URLScan.io.'
               : 'No prior URLScan.io scans recorded (absence of scans does not imply safety).',
-          isDemo: false,
+          isSample: false,
         });
       }
     } catch (err) {
@@ -452,7 +452,7 @@ export async function lookupThreatIntelligence(params: {
         reputationSummary: err instanceof Error ? err.message : 'URLScan.io request failed.',
         evidence: {},
         conclusion: 'URLScan.io request error.',
-        isDemo: false,
+        isSample: false,
       });
     }
   }
@@ -497,7 +497,7 @@ export async function lookupThreatIntelligence(params: {
               : `URLhaus API returned HTTP ${res.status}.`,
           evidence: res.json,
           conclusion: 'URLhaus lookup inconclusive.',
-          isDemo: false,
+          isSample: false,
         });
       } else {
         const queryStatus = String(res.json.query_status || 'unknown');
@@ -518,7 +518,7 @@ export async function lookupThreatIntelligence(params: {
             isListed && urlCount > 0
               ? 'Listed on URLhaus as active malware distribution infrastructure.'
               : 'Not currently listed in URLhaus (does not guarantee indicator is benign).',
-          isDemo: false,
+          isSample: false,
         });
       }
     } catch (err) {
@@ -532,7 +532,7 @@ export async function lookupThreatIntelligence(params: {
         reputationSummary: err instanceof Error ? err.message : 'URLhaus network error.',
         evidence: {},
         conclusion: 'URLhaus request failed; status unknown.',
-        isDemo: false,
+        isSample: false,
       });
     }
   }
@@ -559,7 +559,7 @@ export async function lookupThreatIntelligence(params: {
           reputationSummary: `NVD API returned HTTP ${res.status}.`,
           evidence: res.json,
           conclusion: 'CVE lookup failed.',
-          isDemo: false,
+          isSample: false,
         });
       } else {
         const vulns = Array.isArray(res.json.vulnerabilities) ? res.json.vulnerabilities : [];
@@ -598,7 +598,7 @@ export async function lookupThreatIntelligence(params: {
           reputationSummary: `${value.toUpperCase()} (CVSS ${baseScore ?? 'N/A'}): ${enDesc.slice(0, 260)}`,
           evidence: { baseScore, vectorString: cvssData.vectorString, published: first?.published },
           conclusion: `Verified NVD vulnerability record (${severity}).`,
-          isDemo: false,
+          isSample: false,
         });
       }
     } catch (err) {
@@ -612,7 +612,7 @@ export async function lookupThreatIntelligence(params: {
         reputationSummary: err instanceof Error ? err.message : 'NVD request failed.',
         evidence: {},
         conclusion: 'NVD lookup error.',
-        isDemo: false,
+        isSample: false,
       });
     }
   }

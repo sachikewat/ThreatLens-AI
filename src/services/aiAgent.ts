@@ -346,7 +346,7 @@ export async function executeAgentTool(
     incidentId?: number;
     sessionId?: number;
     actorEmail: string;
-    demoMode: boolean;
+    sampleMode: boolean;
   }
 ): Promise<{ serverName: string; result: Record<string, unknown> }> {
   const policy = await checkMcpToolEnabled(toolName);
@@ -379,7 +379,7 @@ export async function executeAgentTool(
       indicatorValue: indicator,
       indicatorType: type,
       incidentId: context.incidentId,
-      demoMode: context.demoMode,
+      sampleMode: context.sampleMode,
     });
 
     return {
@@ -622,7 +622,7 @@ export async function runAutonomousIncidentInvestigation(params: {
   incidentId: number;
   actorEmail: string;
   actorRole: string;
-  demoMode: boolean;
+  sampleMode: boolean;
   emit: (event: Record<string, unknown>) => void;
 }) {
   const incRows = await db
@@ -650,7 +650,7 @@ export async function runAutonomousIncidentInvestigation(params: {
     .values({
       sessionCode,
       incidentId: incident.id,
-      mode: params.demoMode ? 'demo' : 'live_ai',
+      mode: params.sampleMode ? 'sample' : 'live_ai',
       status: 'running',
       initiatedBy: params.actorEmail,
     })
@@ -675,7 +675,7 @@ Title: ${incident.title}
 Severity: ${incident.severity}
 Source: ${incident.source}
 Description: ${incident.description}
-Is Demo Sample Incident: ${incident.isDemo}
+Is Sample Incident: ${incident.isSample}
 
 Extract all IOCs, query threat intelligence feeds, correlate related security events in the logs, map strictly verified MITRE ATT&CK techniques, stage any necessary protective actions for human approval, and save the final investigation report.`;
 
@@ -734,7 +734,7 @@ Extract all IOCs, query threat intelligence feeds, correlate related security ev
           incidentId: incident.id,
           sessionId: session.id,
           actorEmail: params.actorEmail,
-          demoMode: params.demoMode || incident.isDemo,
+          sampleMode: params.sampleMode || incident.isSample,
         });
 
         const safeResult = JSON.parse(JSON.stringify(exec.result)) as Record<string, unknown>;
@@ -796,7 +796,7 @@ export async function runInvestigationChat(params: {
   message: string;
   history: { role: 'user' | 'assistant'; content: string }[];
   incidentId?: number;
-  demoMode: boolean;
+  sampleMode: boolean;
   actorEmail: string;
 }) {
   const ai = getAiClient();
@@ -846,7 +846,7 @@ export async function runInvestigationChat(params: {
       const exec = await executeAgentTool(toolName, args, {
         incidentId: params.incidentId,
         actorEmail: params.actorEmail,
-        demoMode: params.demoMode,
+        sampleMode: params.sampleMode,
       });
 
       const safeResult = JSON.parse(JSON.stringify(exec.result)) as Record<string, unknown>;

@@ -219,7 +219,7 @@ export async function analyzeAndStoreLogs(params: {
         eventType: p.eventType,
         summary: p.summary,
         rawLog: p.rawLog,
-        isDemo: false,
+        isSample: false,
         eventTimestamp: p.eventTimestamp,
       }))
     )
@@ -334,7 +334,7 @@ export async function correlateEventsIntoIncident(params: {
       source: `Correlated (${sources})`,
       assignedAnalyst: params.assignedAnalyst,
       notes: [],
-      isDemo: matched.every((m) => m.isDemo),
+      isSample: matched.every((m) => m.isSample),
     })
     .returning();
 

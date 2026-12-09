@@ -20,7 +20,7 @@ import {
   threatIndicators,
   threatIntelligenceResults,
 } from './src/db/schema.ts';
-import { clearDemoDataset, ensureSystemSeeds, seedDemoDataset } from './src/db/seed.ts';
+import { clearSampleDataset, ensureSystemSeeds, seedSampleDataset } from './src/db/seed.ts';
 import { listUsersWithRoles, updateUserRoleOrStatus, writeAuditLog } from './src/db/users.ts';
 import { AuthRequest, requireAdmin, requireAuth } from './src/middleware/auth.ts';
 import {
@@ -214,26 +214,26 @@ async function startServer() {
     }
   });
 
-  // Demo Mode: load / clear clearly labelled sample dataset
-  app.post('/api/demo/load', requireAuth, async (req: AuthRequest, res) => {
+  // Sample dataset: load / clear sample security telemetry
+  app.post('/api/sample/load', requireAuth, async (req: AuthRequest, res) => {
     try {
-      const result = await seedDemoDataset(req.authUser!.email);
+      const result = await seedSampleDataset(req.authUser!.email);
       const data = await buildBootstrapPayload(req.authUser!);
       res.json({ ...result, workspace: data });
     } catch (error) {
-      console.error('Demo load error:', error);
-      res.status(500).json({ error: 'Failed to load demo dataset.' });
+      console.error('Sample load error:', error);
+      res.status(500).json({ error: 'Failed to load sample dataset.' });
     }
   });
 
-  app.post('/api/demo/clear', requireAuth, async (req: AuthRequest, res) => {
+  app.post('/api/sample/clear', requireAuth, async (req: AuthRequest, res) => {
     try {
-      await clearDemoDataset(req.authUser!.email);
+      await clearSampleDataset(req.authUser!.email);
       const data = await buildBootstrapPayload(req.authUser!);
       res.json({ cleared: true, workspace: data });
     } catch (error) {
-      console.error('Demo clear error:', error);
-      res.status(500).json({ error: 'Failed to clear demo dataset.' });
+      console.error('Sample clear error:', error);
+      res.status(500).json({ error: 'Failed to clear sample dataset.' });
     }
   });
 
@@ -273,7 +273,7 @@ async function startServer() {
           targetHost: targetHost ? targetHost.slice(0, 100) : null,
           affectedUser: affectedUser ? affectedUser.slice(0, 100) : null,
           rawPayload: rawPayload.slice(0, 8000),
-          isDemo: false,
+          isSample: false,
         })
         .returning();
 
@@ -289,7 +289,7 @@ async function startServer() {
           source: insertedAlert[0].source,
           assignedAnalyst: req.authUser!.email,
           notes: [],
-          isDemo: false,
+          isSample: false,
         })
         .returning();
 
@@ -401,7 +401,7 @@ async function startServer() {
     }
 
     const body = (req.body || {}) as Record<string, unknown>;
-    const demoMode = Boolean(body.demoMode);
+    const sampleMode = Boolean(body.sampleMode);
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -418,7 +418,7 @@ async function startServer() {
         incidentId,
         actorEmail: req.authUser!.email,
         actorRole: req.authUser!.role,
-        demoMode,
+        sampleMode,
         emit: (evt) => {
           sendEvent(evt);
         },
@@ -445,7 +445,7 @@ async function startServer() {
         : [];
       const incidentId =
         typeof body.incidentId === 'number' ? body.incidentId : undefined;
-      const demoMode = Boolean(body.demoMode);
+      const sampleMode = Boolean(body.sampleMode);
 
       if (!message) {
         res.status(400).json({ error: 'Chat message is required.' });
@@ -456,7 +456,7 @@ async function startServer() {
         message: message.slice(0, 2000),
         history,
         incidentId,
-        demoMode,
+        sampleMode,
         actorEmail: req.authUser!.email,
       });
 
@@ -473,7 +473,7 @@ async function startServer() {
     try {
       const body = req.body as Record<string, unknown>;
       const indicator = typeof body.indicator === 'string' ? body.indicator.trim() : '';
-      const demoMode = Boolean(body.demoMode);
+      const sampleMode = Boolean(body.sampleMode);
       const incidentId =
         typeof body.incidentId === 'number' ? body.incidentId : undefined;
 
@@ -491,7 +491,7 @@ async function startServer() {
         indicatorValue: indicator,
         indicatorType,
         incidentId,
-        demoMode,
+        sampleMode,
       });
 
       await writeAuditLog({
@@ -815,7 +815,7 @@ async function startServer() {
         body.args && typeof body.args === 'object' && !Array.isArray(body.args)
           ? (body.args as Record<string, unknown>)
           : {};
-      const demoMode = Boolean(body.demoMode);
+      const sampleMode = Boolean(body.sampleMode);
 
       const allowedReadTools = new Set([
         'query_security_logs',
@@ -833,7 +833,7 @@ async function startServer() {
 
       const exec = await executeAgentTool(toolName, args, {
         actorEmail: req.authUser!.email,
-        demoMode,
+        sampleMode,
       });
 
       const workspace = await buildBootstrapPayload(req.authUser!);

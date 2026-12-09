@@ -45,7 +45,7 @@ export const securityAlerts = pgTable('security_alerts', {
   targetHost: text('target_host'),
   affectedUser: text('affected_user'),
   rawPayload: text('raw_payload').notNull(),
-  isDemo: boolean('is_demo').default(false).notNull(),
+  isSample: boolean('is_demo').default(false).notNull(),
   detectedAt: timestamp('detected_at').defaultNow().notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -65,7 +65,7 @@ export const incidents = pgTable('incidents', {
     .$type<{ id: string; author: string; content: string; createdAt: string }[]>()
     .default([])
     .notNull(),
-  isDemo: boolean('is_demo').default(false).notNull(),
+  isSample: boolean('is_demo').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -85,7 +85,7 @@ export const securityEvents = pgTable('security_events', {
   eventType: text('event_type').notNull(),
   summary: text('summary').notNull(),
   rawLog: text('raw_log').notNull(),
-  isDemo: boolean('is_demo').default(false).notNull(),
+  isSample: boolean('is_demo').default(false).notNull(),
   eventTimestamp: timestamp('event_timestamp').defaultNow().notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -95,7 +95,7 @@ export const investigationSessions = pgTable('investigation_sessions', {
   id: serial('id').primaryKey(),
   sessionCode: text('session_code').notNull().unique(),
   incidentId: integer('incident_id').references(() => incidents.id),
-  mode: text('mode').notNull(), // 'live_ai' | 'demo' | 'chat'
+  mode: text('mode').notNull(), // 'live_ai' | 'sample' | 'chat'
   status: text('status').notNull(), // 'running' | 'completed' | 'error'
   initiatedBy: text('initiated_by').notNull(),
   riskScore: integer('risk_score').default(0).notNull(),
@@ -130,7 +130,7 @@ export const threatIndicators = pgTable('threat_indicators', {
   indicatorType: text('indicator_type').notNull(), // 'ip' | 'domain' | 'url' | 'email' | 'hash' | 'cve'
   incidentId: integer('incident_id').references(() => incidents.id),
   riskLevel: text('risk_level').default('Unknown').notNull(),
-  isDemo: boolean('is_demo').default(false).notNull(),
+  isSample: boolean('is_demo').default(false).notNull(),
   firstSeenAt: timestamp('first_seen_at').defaultNow().notNull(),
   lastSeenAt: timestamp('last_seen_at').defaultNow().notNull(),
 });
@@ -141,7 +141,7 @@ export const threatIntelligenceResults = pgTable('threat_intelligence_results', 
   indicatorId: integer('indicator_id')
     .references(() => threatIndicators.id)
     .notNull(),
-  provider: text('provider').notNull(), // 'VirusTotal' | 'AbuseIPDB' | 'URLhaus' | 'URLScan.io' | 'NVD' | 'Demo Sample Feed'
+  provider: text('provider').notNull(), // 'VirusTotal' | 'AbuseIPDB' | 'URLhaus' | 'URLScan.io' | 'NVD' | 'Baseline Threat Feed'
   providerStatus: text('provider_status').notNull(), // 'ok' | 'unconfigured' | 'error'
   riskLevel: text('risk_level').notNull(),
   abuseScore: integer('abuse_score'),
@@ -150,7 +150,7 @@ export const threatIntelligenceResults = pgTable('threat_intelligence_results', 
   reputationSummary: text('reputation_summary').notNull(),
   evidence: jsonb('evidence').$type<Record<string, unknown>>().notNull(),
   conclusion: text('conclusion').notNull(),
-  isDemo: boolean('is_demo').default(false).notNull(),
+  isSample: boolean('is_demo').default(false).notNull(),
   lookedUpAt: timestamp('looked_up_at').defaultNow().notNull(),
 });
 

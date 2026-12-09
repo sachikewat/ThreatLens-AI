@@ -88,7 +88,6 @@ export function LogAnalysisView({
     }
   };
 
-  // Live heuristic scan across stored events
   const liveAnomalies = useMemo(() => {
     const failedByActor = new Map<string, number>();
     const countsByIp = new Map<string, number>();
@@ -143,13 +142,13 @@ export function LogAnalysisView({
   return (
     <div className="space-y-5">
       {/* Upload & Parser Card */}
-      <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-lg font-semibold text-slate-100">
+            <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               Security Log Analysis & Ingestion
             </h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Upload CSV, JSON, TXT, or LOG files (max 5 MB). Original records, timestamps, and sources are preserved in PostgreSQL for correlation and anomaly detection.
             </p>
           </div>
@@ -160,14 +159,14 @@ export function LogAnalysisView({
                 setFilename('edge_auth_and_dns.log');
                 setContent(SAMPLE_LOG_SNIPPET);
               }}
-              className="px-3 py-1.5 text-xs bg-[#060911] hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition-colors"
+              className="px-3 py-1.5 text-xs bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg transition-colors"
             >
               Load Sample Log Text
             </button>
             <button
               type="button"
               onClick={onNavigateCorrelation}
-              className="px-3 py-1.5 text-xs font-medium text-cyan-400 bg-[#060911] hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+              className="px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-sky-500/15 hover:bg-blue-100 dark:hover:bg-sky-500/25 border border-blue-200 dark:border-sky-500/30 rounded-lg transition-colors"
             >
               Correlate Events →
             </button>
@@ -176,8 +175,8 @@ export function LogAnalysisView({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <label className="md:col-span-4 flex items-center gap-2.5 px-3.5 py-2 bg-[#060911] border border-dashed border-slate-700 hover:border-cyan-500 rounded-lg cursor-pointer text-xs text-slate-300">
-              <Upload className="w-4 h-4 text-cyan-400 shrink-0" />
+            <label className="md:col-span-4 flex items-center gap-2.5 px-3.5 py-2 bg-slate-50 dark:bg-slate-900/70 border border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 rounded-lg cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+              <Upload className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
               <span className="truncate">{filename || 'Choose CSV / JSON / TXT / LOG file'}</span>
               <input
                 type="file"
@@ -191,7 +190,7 @@ export function LogAnalysisView({
               value={sourceHint}
               onChange={(e) => setSourceHint(e.target.value)}
               aria-label="Log source override"
-              className="md:col-span-3 px-3 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200"
+              className="md:col-span-3 px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
             >
               <option value="">Auto-detect Source (Auth/Net/FW/Server)</option>
               <option value="Auth">Authentication Logs</option>
@@ -204,7 +203,7 @@ export function LogAnalysisView({
               value={incidentId}
               onChange={(e) => setIncidentId(e.target.value)}
               aria-label="Attach logs to incident"
-              className="md:col-span-3 px-3 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200"
+              className="md:col-span-3 px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
             >
               <option value="">Store Unassigned (For Correlation)</option>
               {workspace.incidents.map((inc) => (
@@ -217,7 +216,7 @@ export function LogAnalysisView({
             <button
               type="submit"
               disabled={uploading}
-              className="md:col-span-2 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-lg transition-colors"
+              className="md:col-span-2 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors"
             >
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
               <span>{uploading ? 'Parsing...' : 'Ingest & Parse'}</span>
@@ -229,21 +228,21 @@ export function LogAnalysisView({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Paste CSV, JSON, or raw syslog/firewall/auth lines here or select a file above..."
-            className="w-full px-3.5 py-2.5 text-xs font-mono bg-[#060911] border border-slate-800 rounded-lg text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+            className="w-full px-3.5 py-2.5 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-600"
           />
 
           {error && (
-            <div className="p-3 bg-red-950/50 border border-red-900/70 rounded-lg text-xs text-red-200">
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-800 dark:text-red-300">
               {error}
             </div>
           )}
 
           {uploadSummary && (
-            <div className="p-3.5 bg-emerald-950/30 border border-emerald-900/60 rounded-lg text-xs text-emerald-200 space-y-1">
+            <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs text-emerald-900 dark:text-emerald-300 space-y-1">
               <div className="font-semibold">
                 Parsed and stored {uploadSummary.insertedCount} security log events.
               </div>
-              <div className="text-emerald-300/90">
+              <div className="text-emerald-800 dark:text-emerald-400">
                 Repeated failed logins: {uploadSummary.detections.repeatedFailedLogins.length} · Unusual IP clusters: {uploadSummary.detections.unusualIpActivity.length} · Suspicious patterns: {uploadSummary.detections.suspiciousPatterns.length}
               </div>
             </div>
@@ -253,62 +252,78 @@ export function LogAnalysisView({
 
       {/* Anomaly Detection Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-4 space-y-2">
+        <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-200">Repeated Failed Logins</span>
-            <span className="font-mono tabular-nums text-amber-400">
+            <span className="font-semibold text-slate-900 dark:text-slate-100">
+              Repeated Failed Logins
+            </span>
+            <span className="font-mono tabular-nums font-semibold text-amber-700 dark:text-amber-400">
               {liveAnomalies.repeatedFailedLogins.length}
             </span>
           </div>
           {liveAnomalies.repeatedFailedLogins.length === 0 ? (
-            <p className="text-xs text-slate-500">No repeated authentication failures detected.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              No repeated authentication failures detected.
+            </p>
           ) : (
-            <ul className="space-y-1 text-xs font-mono text-slate-300">
+            <ul className="space-y-1 text-xs font-mono text-slate-700 dark:text-slate-300">
               {liveAnomalies.repeatedFailedLogins.slice(0, 4).map(([actor, cnt]) => (
                 <li key={actor} className="flex justify-between">
                   <span className="truncate">{actor}</span>
-                  <span className="text-amber-400">{cnt} attempts</span>
+                  <span className="text-amber-700 dark:text-amber-400 font-medium">
+                    {cnt} attempts
+                  </span>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-4 space-y-2">
+        <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-200">High-Volume / Unusual IPs</span>
-            <span className="font-mono tabular-nums text-cyan-400">
+            <span className="font-semibold text-slate-900 dark:text-slate-100">
+              High-Volume / Unusual IPs
+            </span>
+            <span className="font-mono tabular-nums font-semibold text-sky-700 dark:text-sky-400">
               {liveAnomalies.unusualIps.length}
             </span>
           </div>
           {liveAnomalies.unusualIps.length === 0 ? (
-            <p className="text-xs text-slate-500">No high-frequency IP clusters detected.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              No high-frequency IP clusters detected.
+            </p>
           ) : (
-            <ul className="space-y-1 text-xs font-mono text-slate-300">
+            <ul className="space-y-1 text-xs font-mono text-slate-700 dark:text-slate-300">
               {liveAnomalies.unusualIps.slice(0, 4).map(([ip, cnt]) => (
                 <li key={ip} className="flex justify-between">
                   <span>{ip}</span>
-                  <span className="text-cyan-400">{cnt} events</span>
+                  <span className="text-sky-700 dark:text-sky-400 font-medium">
+                    {cnt} events
+                  </span>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-4 space-y-2">
+        <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-200">Suspicious Access / Execution</span>
-            <span className="font-mono tabular-nums text-red-400">
+            <span className="font-semibold text-slate-900 dark:text-slate-100">
+              Suspicious Access / Execution
+            </span>
+            <span className="font-mono tabular-nums font-semibold text-red-700 dark:text-red-400">
               {liveAnomalies.suspicious.length}
             </span>
           </div>
           {liveAnomalies.suspicious.length === 0 ? (
-            <p className="text-xs text-slate-500">No suspicious command or exfiltration patterns flagged.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              No suspicious command or exfiltration patterns flagged.
+            </p>
           ) : (
-            <ul className="space-y-1 text-xs text-slate-300">
+            <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
               {liveAnomalies.suspicious.slice(0, 3).map((item, i) => (
                 <li key={i} className="flex items-start gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                  <ShieldAlert className="w-3.5 h-3.5 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
                   <span className="truncate">{item}</span>
                 </li>
               ))}
@@ -318,27 +333,27 @@ export function LogAnalysisView({
       </div>
 
       {/* Stored Events Table */}
-      <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-slate-100">
+      <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Preserved Security Event Records ({filteredEvents.length})
           </h2>
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search IP, host, user, payload..."
-                className="pl-8 pr-3 py-1.5 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200"
+                className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
             <select
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value)}
               aria-label="Filter logs by source"
-              className="px-3 py-1.5 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200"
+              className="px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
             >
               <option value="all">All Sources</option>
               <option value="Auth">Auth</option>
@@ -352,7 +367,7 @@ export function LogAnalysisView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 bg-[#060911] text-[11px] font-medium text-slate-400">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-[11px] font-medium text-slate-600 dark:text-slate-400">
                 <th className="py-3 px-4">Timestamp</th>
                 <th className="py-3 px-4">Event ID</th>
                 <th className="py-3 px-4">Source</th>
@@ -361,32 +376,39 @@ export function LogAnalysisView({
                 <th className="py-3 px-4">Summary & Raw Record</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 text-xs">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
               {filteredEvents.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-400">
+                  <td colSpan={6} className="py-10 text-center text-slate-500 dark:text-slate-400">
                     No stored security events match your search.
                   </td>
                 </tr>
               ) : (
                 filteredEvents.slice(0, 100).map((ev) => (
-                  <tr key={ev.id} className="hover:bg-[#11192B]">
-                    <td className="py-3 px-4 font-mono tabular-nums text-slate-400 whitespace-nowrap">
+                  <tr
+                    key={ev.id}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                  >
+                    <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
                       {new Date(ev.eventTimestamp).toISOString().replace('T', ' ').slice(0, 19)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-cyan-400 whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono font-medium text-blue-700 dark:text-sky-400 whitespace-nowrap">
                       {ev.eventCode}
                     </td>
-                    <td className="py-3 px-4 text-slate-300 whitespace-nowrap">{ev.source}</td>
+                    <td className="py-3 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                      {ev.source}
+                    </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <SeverityIndicator severity={ev.severity} />
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">
                       {ev.srcIp || '—'} → {ev.dstIp || ev.host || '—'}
                     </td>
                     <td className="py-3 px-4 max-w-md">
-                      <div className="text-slate-100 truncate">{ev.summary}</div>
-                      <div className="text-[11px] font-mono text-slate-500 truncate">
+                      <div className="text-slate-900 dark:text-slate-100 truncate">
+                        {ev.summary}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
                         {ev.rawLog}
                       </div>
                     </td>

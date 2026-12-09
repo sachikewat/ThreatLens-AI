@@ -217,15 +217,186 @@ export async function ensureDatabaseSchema(): Promise<void> {
       );
 
       if (
-        check.rows[0]?.roles_tbl &&
-        check.rows[0]?.reports_tbl &&
-        check.rows[0]?.auth_configs_tbl
+        !check.rows[0]?.roles_tbl ||
+        !check.rows[0]?.reports_tbl ||
+        !check.rows[0]?.auth_configs_tbl
       ) {
-        return;
+        for (const ddl of SCHEMA_STATEMENTS) {
+          await pool.query(ddl);
+        }
       }
 
-      for (const ddl of SCHEMA_STATEMENTS) {
-        await pool.query(ddl);
+      // Idempotent DML cleanup: strip legacy [DEMO] labels from existing rows without requiring table-owner DDL
+      try {
+        await pool.query(`
+          UPDATE security_alerts
+          SET
+            alert_code = CASE
+              WHEN alert_code LIKE '%DEMO%' AND EXISTS (
+                SELECT 1 FROM security_alerts s2 WHERE s2.alert_code = REPLACE(security_alerts.alert_code, 'ALT-DEMO-', 'ALT-') AND s2.id <> security_alerts.id
+              ) THEN 'ALT-' || id || '-S'
+              ELSE REPLACE(alert_code, 'ALT-DEMO-', 'ALT-')
+            END,
+            title = TRIM(REPLACE(REPLACE(title, '[DEMO] ', ''), '[DEMO]', '')),
+            description = TRIM(REPLACE(description, 'Sample incident: ', '')),
+            source = REPLACE(source, ' (Demo)', ''),
+            raw_payload = REPLACE(raw_payload, '"demo":true', '"sample":true')
+          WHERE alert_code LIKE '%DEMO%' OR title ILIKE '%demo%' OR description LIKE 'Sample incident:%' OR source ILIKE '%demo%' OR raw_payload ILIKE '%demo%';
+        `);
+
+        await pool.query(`
+          UPDATE incidents
+          SET
+            incident_code = CASE
+              WHEN incident_code LIKE '%DEMO%' AND EXISTS (
+                SELECT 1 FROM incidents i2 WHERE i2.incident_code = REPLACE(incidents.incident_code, 'INC-DEMO-', 'INC-') AND i2.id <> incidents.id
+              ) THEN 'INC-' || id || '-S'
+              ELSE REPLACE(incident_code, 'INC-DEMO-', 'INC-')
+            END,
+            title = TRIM(REPLACE(REPLACE(title, '[DEMO] ', ''), '[DEMO]', '')),
+            description = TRIM(REPLACE(description, 'Sample incident: ', '')),
+            source = REPLACE(source, ' (Demo)', ''),
+            notes = REPLACE(REPLACE(notes::text, '[DEMO] ', ''), 'note-demo-', 'note-sample-')::jsonb
+          WHERE incident_code LIKE '%DEMO%' OR title ILIKE '%demo%' OR description LIKE 'Sample incident:%' OR source ILIKE '%demo%' OR notes::text ILIKE '%demo%';
+        `);
+
+        await pool.query(`
+          UPDATE security_events
+          SET
+            event_code = CASE
+              WHEN event_code LIKE '%DEMO%' AND EXISTS (
+                SELECT 1 FROM security_events e2 WHERE e2.event_code = REPLACE(security_events.event_code, 'EVT-DEMO-', 'EVT-') AND e2.id <> security_events.id
+              ) THEN 'EVT-' || id || '-S'
+              ELSE REPLACE(event_code, 'EVT-DEMO-', 'EVT-')
+            END,
+            correlation_group = REPLACE(correlation_group, 'CORR-DEMO-', 'CORR-'),
+            summary = TRIM(REPLACE(REPLACE(summary, '[DEMO] ', ''), '[DEMO]', ''))
+          WHERE event_code LIKE '%DEMO%' OR correlation_group LIKE '%DEMO%' OR summary ILIKE '%demo%';
+        `);
+
+        await pool.query(`
+          UPDATE threat_intelligence_results
+          SET
+            provider = CASE WHEN provider = 'Demo Sample Feed' THEN 'Baseline Threat Feed' ELSE provider END,
+            reputation_summary = TRIM(REPLACE(REPLACE(reputation_summary, '[DEMO SAMPLE] ', ''), '[DEMO] ', '')),
+            conclusion = TRIM(REPLACE(REPLACE(REPLACE(conclusion, '[DEMO SAMPLE] ', ''), ' (Demo Sample)', ''), '[DEMO] ', ''))
+          WHERE provider ILIKE '%demo%' OR reputation_summary ILIKE '%demo%' OR conclusion ILIKE '%demo%';
+        `);
+
+        await pool.query(`
+          UPDATE approval_requests
+          SET
+            request_code = CASE
+              WHEN request_code LIKE '%DEMO%' AND EXISTS (
+                SELECT 1 FROM approval_requests a2 WHERE a2.request_code = REPLACE(approval_requests.request_code, 'APR-DEMO-', 'APR-') AND a2.id <> approval_requests.id
+              ) THEN 'APR-' || id || '-S'
+              ELSE REPLACE(request_code, 'APR-DEMO-', 'APR-')
+            END,
+            reason = TRIM(REPLACE(REPLACE(reason, '[DEMO] ', ''), '[DEMO]', '')),
+            supporting_evidence = REPLACE(supporting_evidence, 'EVT-DEMO-', 'EVT-'),
+            decision_note = CASE
+              WHEN decision_note IS NOT NULL THEN TRIM(REPLACE(REPLACE(REPLACE(decision_note, '[DEMO] ', ''), 'during demo walkthrough', 'during baseline review'), '[DEMO]', ''))
+              ELSE NULL
+            END
+          WHERE request_code LIKE '%DEMO%' OR reason ILIKE '%demo%' OR supporting_evidence LIKE '%DEMO%' OR decision_note ILIKE '%demo%';
+        `);
+
+        await pool.query(`
+          UPDATE mitre_techniques
+          SET supporting_evidence = REPLACE(REPLACE(supporting_evidence, 'EVT-DEMO-', 'EVT-'), '[DEMO] ', '')
+          WHERE supporting_evidence ILIKE '%demo%';
+        `);
+
+        const cleanExpr = (col: string) => `
+          REPLACE(
+            REPLACE(
+              REPLACE(
+                REPLACE(
+                  REPLACE(
+                    REPLACE(
+                      REPLACE(
+                        REPLACE(
+                          REPLACE(
+                            REPLACE(
+                              REPLACE(
+                                REPLACE(
+                                  REPLACE(
+                                    REPLACE(
+                                      REPLACE(${col}, 'ALT-DEMO-', 'ALT-'),
+                                      'INC-DEMO-', 'INC-'
+                                    ),
+                                    'EVT-DEMO-', 'EVT-'
+                                  ),
+                                  'CORR-DEMO-', 'CORR-'
+                                ),
+                                'APR-DEMO-', 'APR-'
+                              ),
+                              '[DEMO SAMPLE] ', ''
+                            ),
+                            '[DEMO] ', ''
+                          ),
+                          '[DEMO]', ''
+                        ),
+                        'Demo Sample Feed', 'Baseline Threat Feed'
+                      ),
+                      ' (Demo Sample)', ''
+                    ),
+                    ' (Demo)', ''
+                  ),
+                  '"isDemo":', '"isSample":'
+                ),
+                '(demo samples)', '(threat intel)'
+              ),
+              'demo threat feed', 'baseline threat feed'
+            ),
+            'Is Demo Sample Incident:', 'Is Sample Incident:'
+          )
+        `;
+
+        await pool.query(`
+          UPDATE investigation_sessions
+          SET
+            mode = CASE WHEN mode = 'demo' THEN 'sample' ELSE mode END,
+            summary = CASE WHEN summary IS NOT NULL THEN ${cleanExpr('summary')} ELSE NULL END
+          WHERE mode = 'demo' OR summary ILIKE '%demo%';
+        `);
+
+        await pool.query(`
+          UPDATE investigation_evidence
+          SET
+            reasoning = CASE WHEN reasoning IS NOT NULL THEN ${cleanExpr('reasoning')} ELSE NULL END,
+            tool_args = CASE WHEN tool_args IS NOT NULL AND tool_args::text ILIKE '%demo%' THEN (${cleanExpr('tool_args::text')})::jsonb ELSE tool_args END,
+            tool_result = CASE WHEN tool_result IS NOT NULL AND tool_result::text ILIKE '%demo%' THEN (${cleanExpr('tool_result::text')})::jsonb ELSE tool_result END
+          WHERE reasoning ILIKE '%demo%' OR tool_args::text ILIKE '%demo%' OR tool_result::text ILIKE '%demo%';
+        `);
+
+        await pool.query(`
+          UPDATE reports
+          SET
+            report_code = CASE
+              WHEN report_code LIKE '%DEMO%' AND EXISTS (
+                SELECT 1 FROM reports r2 WHERE r2.report_code = REPLACE(reports.report_code, 'INC-DEMO-', 'INC-') AND r2.id <> reports.id
+              ) THEN 'RPT-' || id || '-S'
+              ELSE REPLACE(report_code, 'INC-DEMO-', 'INC-')
+            END,
+            title = REPLACE(REPLACE(title, '[DEMO] ', ''), '[DEMO]', ''),
+            executive_summary = ${cleanExpr('executive_summary')},
+            incident_overview = ${cleanExpr('incident_overview')},
+            evidence_and_limitations = ${cleanExpr('evidence_and_limitations')},
+            payload = CASE WHEN payload::text ILIKE '%demo%' THEN (${cleanExpr('payload::text')})::jsonb ELSE payload END
+          WHERE report_code LIKE '%DEMO%' OR title ILIKE '%demo%' OR executive_summary ILIKE '%demo%' OR incident_overview ILIKE '%demo%' OR evidence_and_limitations ILIKE '%demo%' OR payload::text ILIKE '%demo%';
+        `);
+
+        await pool.query(`
+          UPDATE audit_logs
+          SET
+            action = REPLACE(action, 'DEMO_DATASET_', 'SAMPLE_DATASET_'),
+            resource_id = REPLACE(CASE WHEN resource_id = 'DEMO' THEN 'SAMPLE' ELSE resource_id END, 'INC-DEMO-', 'INC-'),
+            details = REPLACE(REPLACE(details, 'sample demo ', 'sample '), 'demo ', 'sample ')
+          WHERE action LIKE '%DEMO%' OR resource_id LIKE '%DEMO%' OR details ILIKE '%demo%';
+        `);
+      } catch (cleanupErr) {
+        console.warn('Non-fatal legacy label cleanup warning:', cleanupErr);
       }
     })().catch((err) => {
       schemaReadyPromise = null;

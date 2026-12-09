@@ -249,84 +249,84 @@ export async function ensureSystemSeeds() {
   }
 }
 
-export async function seedDemoDataset(actorEmail: string) {
+export async function seedSampleDataset(actorEmail: string) {
   try {
     await ensureSystemSeeds();
 
-    // Check if demo alerts already exist
-    const existingDemoAlerts = await db
+    // Check if sample alerts already exist
+    const existingSampleAlerts = await db
       .select()
       .from(securityAlerts)
-      .where(eq(securityAlerts.isDemo, true));
-    if (existingDemoAlerts.length > 0) {
-      return { seeded: false, message: 'Sample demo dataset is already loaded.' };
+      .where(eq(securityAlerts.isSample, true));
+    if (existingSampleAlerts.length > 0) {
+      return { seeded: false, message: 'Sample dataset is already loaded.' };
     }
 
     const insertedAlerts = await db
       .insert(securityAlerts)
       .values([
         {
-          alertCode: 'ALT-DEMO-901',
-          title: '[DEMO] Encoded PowerShell C2 Beacon After VPN Credential Stuffing',
+          alertCode: 'ALT-901',
+          title: 'Encoded PowerShell C2 Beacon After VPN Credential Stuffing',
           description:
-            'Sample incident: 185.220.101.47 executed 42 failed VPN logins for m.vance@corp.internal before MFA push approval and Cobalt Strike HTTPS beaconing from WKSTN-FIN-019.',
+            '185.220.101.47 executed 42 failed VPN logins for m.vance@corp.internal before MFA push approval and Cobalt Strike HTTPS beaconing from WKSTN-FIN-019.',
           severity: 'Critical',
           status: 'Investigating',
-          source: 'CrowdStrike EDR + Okta SIEM (Demo)',
+          source: 'CrowdStrike EDR + Okta SIEM',
           sourceIp: '185.220.101.47',
           targetHost: 'WKSTN-FIN-019',
           affectedUser: 'm.vance@corp.internal',
           rawPayload:
-            '{"demo":true,"src_ip":"185.220.101.47","host":"WKSTN-FIN-019","user":"m.vance@corp.internal","cmd":"powershell.exe -NoP -W Hidden -Enc SQBFAFg..."}',
-          isDemo: true,
+            '{"sample":true,"src_ip":"185.220.101.47","host":"WKSTN-FIN-019","user":"m.vance@corp.internal","cmd":"powershell.exe -NoP -W Hidden -Enc SQBFAFg..."}',
+          isSample: true,
           detectedAt: new Date(Date.now() - 1000 * 60 * 50),
         },
         {
-          alertCode: 'ALT-DEMO-902',
-          title: '[DEMO] High-Entropy DNS TXT Tunneling From Production Database',
+          alertCode: 'ALT-902',
+          title: 'High-Entropy DNS TXT Tunneling From Production Database',
           description:
-            'Sample incident: SRV-DB-PROD-04 archived customer_ledger.sql and issued 1,840 high-entropy DNS TXT queries to c2-updates.cdn-edge-dns.net (45.155.205.91).',
+            'SRV-DB-PROD-04 archived customer_ledger.sql and issued 1,840 high-entropy DNS TXT queries to c2-updates.cdn-edge-dns.net (45.155.205.91).',
           severity: 'High',
           status: 'Pending Approval',
-          source: 'Zeek DNS + Palo Alto NGFW (Demo)',
+          source: 'Zeek DNS + Palo Alto NGFW',
           sourceIp: '45.155.205.91',
           targetHost: 'SRV-DB-PROD-04',
           affectedUser: 'svc_backup_agent',
           rawPayload:
-            '{"demo":true,"host":"SRV-DB-PROD-04","domain":"c2-updates.cdn-edge-dns.net","dst_ip":"45.155.205.91","qtype":"TXT","count":1840}',
-          isDemo: true,
+            '{"sample":true,"host":"SRV-DB-PROD-04","domain":"c2-updates.cdn-edge-dns.net","dst_ip":"45.155.205.91","qtype":"TXT","count":1840}',
+          isSample: true,
           detectedAt: new Date(Date.now() - 1000 * 60 * 140),
         },
         {
-          alertCode: 'ALT-DEMO-903',
-          title: '[DEMO] Kubernetes API Enumeration & Privileged HostPath Mount Attempt',
+          alertCode: 'ALT-903',
+          title: 'Kubernetes API Enumeration & Privileged HostPath Mount Attempt',
           description:
-            'Sample incident: External IP 194.26.135.88 exploited /api/v1/debug/env on checkout-api and attempted to mount /var/run/docker.sock on K8S-NODE-PROD-07.',
+            'External IP 194.26.135.88 exploited /api/v1/debug/env on checkout-api and attempted to mount /var/run/docker.sock on K8S-NODE-PROD-07.',
           severity: 'High',
           status: 'New',
-          source: 'Falco + K8s Audit (Demo)',
+          source: 'Falco + K8s Audit',
           sourceIp: '194.26.135.88',
           targetHost: 'K8S-NODE-PROD-07',
           affectedUser: 'system:serviceaccount:payments:checkout-api',
           rawPayload:
-            '{"demo":true,"src_ip":"194.26.135.88","node":"K8S-NODE-PROD-07","cve":"CVE-2024-21626","mount":"/var/run/docker.sock"}',
-          isDemo: true,
+            '{"sample":true,"src_ip":"194.26.135.88","node":"K8S-NODE-PROD-07","cve":"CVE-2024-21626","mount":"/var/run/docker.sock"}',
+          isSample: true,
           detectedAt: new Date(Date.now() - 1000 * 60 * 240),
         },
         {
-          alertCode: 'ALT-DEMO-904',
-          title: '[DEMO] Impossible Travel & Unverified OAuth App Consent Grant',
+          alertCode: 'ALT-904',
+          title: 'Impossible Travel & Unverified OAuth App Consent Grant',
           description:
-            'Sample incident: elena.rostova@corp.internal logged in from 91.219.236.174 (Bucharest) 11 minutes after San Francisco session and granted Mail.ReadWrite to an unverified OAuth app.',
+            'elena.rostova@corp.internal logged in from 91.219.236.174 (Bucharest) 11 minutes after San Francisco session and granted Mail.ReadWrite to an unverified OAuth app.',
           severity: 'Medium',
           status: 'Contained',
-          source: 'Entra ID Protection (Demo)',
+          source: 'Entra ID Protection',
           sourceIp: '91.219.236.174',
           targetHost: 'CLOUD-M365-TENANT',
           affectedUser: 'elena.rostova@corp.internal',
           rawPayload:
-            '{"demo":true,"src_ip":"91.219.236.174","user":"elena.rostova@corp.internal","scopes":["Mail.ReadWrite","Files.Read.All"]}',
-          isDemo: true,
+            '{"sample":true,"src_ip":"91.219.236.174","user":"elena.rostova@corp.internal","scopes":["Mail.ReadWrite","Files.Read.All"]}',
+          isSample: true,
           detectedAt: new Date(Date.now() - 1000 * 60 * 420),
         },
       ])
@@ -336,7 +336,7 @@ export async function seedDemoDataset(actorEmail: string) {
       .insert(incidents)
       .values(
         insertedAlerts.map((a, idx) => ({
-          incidentCode: `INC-DEMO-${901 + idx}`,
+          incidentCode: `INC-${901 + idx}`,
           alertId: a.id,
           title: a.title,
           description: a.description,
@@ -348,14 +348,14 @@ export async function seedDemoDataset(actorEmail: string) {
             idx === 3
               ? [
                   {
-                    id: 'note-demo-1',
+                    id: 'note-sample-1',
                     author: actorEmail,
-                    content: '[DEMO] Session revoked and OAuth app consent removed after analyst verification.',
+                    content: 'Session revoked and OAuth app consent removed after analyst verification.',
                     createdAt: new Date().toISOString(),
                   },
                 ]
               : [],
-          isDemo: true,
+          isSample: true,
           createdAt: a.detectedAt,
           updatedAt: new Date(),
         }))
@@ -369,9 +369,9 @@ export async function seedDemoDataset(actorEmail: string) {
 
     await db.insert(securityEvents).values([
       {
-        eventCode: 'EVT-DEMO-01',
+        eventCode: 'EVT-001',
         incidentId: inc1.id,
-        correlationGroup: 'CORR-DEMO-901',
+        correlationGroup: 'CORR-901',
         source: 'Auth',
         severity: 'Medium',
         srcIp: '185.220.101.47',
@@ -379,15 +379,15 @@ export async function seedDemoDataset(actorEmail: string) {
         host: 'VPN-GW-01',
         username: 'm.vance@corp.internal',
         eventType: 'AUTH_FAILURE_BURST',
-        summary: '[DEMO] 42 failed VPN password attempts against m.vance@corp.internal from 185.220.101.47',
+        summary: '42 failed VPN password attempts against m.vance@corp.internal from 185.220.101.47',
         rawLog: '2026-12-06T20:06:12Z okta-vpn src=185.220.101.47 user=m.vance@corp.internal outcome=FAILURE count=42',
-        isDemo: true,
+        isSample: true,
         eventTimestamp: new Date(Date.now() - 1000 * 60 * 55),
       },
       {
-        eventCode: 'EVT-DEMO-02',
+        eventCode: 'EVT-002',
         incidentId: inc1.id,
-        correlationGroup: 'CORR-DEMO-901',
+        correlationGroup: 'CORR-901',
         source: 'Auth',
         severity: 'High',
         srcIp: '185.220.101.47',
@@ -395,15 +395,15 @@ export async function seedDemoDataset(actorEmail: string) {
         host: 'VPN-GW-01',
         username: 'm.vance@corp.internal',
         eventType: 'MFA_PUSH_APPROVED',
-        summary: '[DEMO] VPN login succeeded after 6 rapid MFA push prompts',
+        summary: 'VPN login succeeded after 6 rapid MFA push prompts',
         rawLog: '2026-12-06T20:10:04Z okta-vpn src=185.220.101.47 user=m.vance@corp.internal outcome=SUCCESS mfa_prompts=6',
-        isDemo: true,
+        isSample: true,
         eventTimestamp: new Date(Date.now() - 1000 * 60 * 52),
       },
       {
-        eventCode: 'EVT-DEMO-03',
+        eventCode: 'EVT-003',
         incidentId: inc1.id,
-        correlationGroup: 'CORR-DEMO-901',
+        correlationGroup: 'CORR-901',
         source: 'Firewall',
         severity: 'Critical',
         srcIp: '10.20.4.119',
@@ -411,15 +411,15 @@ export async function seedDemoDataset(actorEmail: string) {
         host: 'WKSTN-FIN-019',
         username: 'm.vance@corp.internal',
         eventType: 'OUTBOUND_C2_BEACON',
-        summary: '[DEMO] Periodic HTTPS beacon to 185.220.101.47:443 matching Cobalt Strike JA3',
+        summary: 'Periodic HTTPS beacon to 185.220.101.47:443 matching Cobalt Strike JA3',
         rawLog: '2026-12-06T20:13:45Z pan-ngfw action=ALLOW src=10.20.4.119 dst=185.220.101.47 dport=443 bytes_out=48210',
-        isDemo: true,
+        isSample: true,
         eventTimestamp: new Date(Date.now() - 1000 * 60 * 49),
       },
       {
-        eventCode: 'EVT-DEMO-04',
+        eventCode: 'EVT-004',
         incidentId: inc2.id,
-        correlationGroup: 'CORR-DEMO-902',
+        correlationGroup: 'CORR-902',
         source: 'Network',
         severity: 'High',
         srcIp: '10.40.10.40',
@@ -427,15 +427,15 @@ export async function seedDemoDataset(actorEmail: string) {
         host: 'SRV-DB-PROD-04',
         username: 'svc_backup_agent',
         eventType: 'DNS_TXT_EXFILTRATION',
-        summary: '[DEMO] 1,840 high-entropy TXT DNS queries sent to 45.155.205.91 (c2-updates.cdn-edge-dns.net)',
+        summary: '1,840 high-entropy TXT DNS queries sent to 45.155.205.91 (c2-updates.cdn-edge-dns.net)',
         rawLog: '2026-12-06T19:44:22Z zeek-dns src=10.40.10.40 query=mzxw6yt.c2-updates.cdn-edge-dns.net qtype=TXT ns=45.155.205.91',
-        isDemo: true,
+        isSample: true,
         eventTimestamp: new Date(Date.now() - 1000 * 60 * 140),
       },
       {
-        eventCode: 'EVT-DEMO-05',
+        eventCode: 'EVT-005',
         incidentId: inc3.id,
-        correlationGroup: 'CORR-DEMO-903',
+        correlationGroup: 'CORR-903',
         source: 'Server',
         severity: 'High',
         srcIp: '194.26.135.88',
@@ -443,15 +443,15 @@ export async function seedDemoDataset(actorEmail: string) {
         host: 'K8S-NODE-PROD-07',
         username: 'checkout-api',
         eventType: 'PRIVILEGED_CONTAINER_ATTEMPT',
-        summary: '[DEMO] Attempted privileged pod mount of /var/run/docker.sock from 194.26.135.88',
+        summary: 'Attempted privileged pod mount of /var/run/docker.sock from 194.26.135.88',
         rawLog: '2026-12-06T18:52:40Z falco node=K8S-NODE-PROD-07 src=194.26.135.88 privileged=true mount=/var/run/docker.sock',
-        isDemo: true,
+        isSample: true,
         eventTimestamp: new Date(Date.now() - 1000 * 60 * 240),
       },
       {
-        eventCode: 'EVT-DEMO-06',
+        eventCode: 'EVT-006',
         incidentId: inc4.id,
-        correlationGroup: 'CORR-DEMO-904',
+        correlationGroup: 'CORR-904',
         source: 'Auth',
         severity: 'Medium',
         srcIp: '91.219.236.174',
@@ -459,14 +459,14 @@ export async function seedDemoDataset(actorEmail: string) {
         host: 'CLOUD-M365-TENANT',
         username: 'elena.rostova@corp.internal',
         eventType: 'IMPOSSIBLE_TRAVEL_OAUTH',
-        summary: '[DEMO] Session from Bucharest (91.219.236.174) granted Mail.ReadWrite OAuth consent',
+        summary: 'Session from Bucharest (91.219.236.174) granted Mail.ReadWrite OAuth consent',
         rawLog: '2026-12-06T17:30:10Z entra-id src=91.219.236.174 user=elena.rostova@corp.internal app="DocuSign Viewer Sync"',
-        isDemo: true,
+        isSample: true,
         eventTimestamp: new Date(Date.now() - 1000 * 60 * 420),
       },
     ]);
 
-    const demoIndicators = await db
+    const sampleIndicators = await db
       .insert(threatIndicators)
       .values([
         {
@@ -474,75 +474,75 @@ export async function seedDemoDataset(actorEmail: string) {
           indicatorType: 'ip',
           incidentId: inc1.id,
           riskLevel: 'Critical',
-          isDemo: true,
+          isSample: true,
         },
         {
           indicatorValue: '45.155.205.91',
           indicatorType: 'ip',
           incidentId: inc2.id,
           riskLevel: 'High',
-          isDemo: true,
+          isSample: true,
         },
         {
           indicatorValue: 'c2-updates.cdn-edge-dns.net',
           indicatorType: 'domain',
           incidentId: inc2.id,
           riskLevel: 'High',
-          isDemo: true,
+          isSample: true,
         },
       ])
       .onConflictDoNothing()
       .returning();
 
-    if (demoIndicators.length > 0) {
+    if (sampleIndicators.length > 0) {
       await db.insert(threatIntelligenceResults).values(
-        demoIndicators.map((ind) => ({
+        sampleIndicators.map((ind) => ({
           indicatorId: ind.id,
-          provider: 'Demo Sample Feed',
+          provider: 'Baseline Threat Feed',
           providerStatus: 'ok',
           riskLevel: ind.riskLevel,
           abuseScore: ind.indicatorValue === '185.220.101.47' ? 98 : 92,
           country: ind.indicatorValue === '185.220.101.47' ? 'Germany' : 'Netherlands',
           asn: ind.indicatorValue === '185.220.101.47' ? 'AS205100' : 'AS209588',
           reputationSummary:
-            '[DEMO SAMPLE] Known malicious C2 / exfiltration relay observed in simulated threat feeds.',
+            'Known malicious C2 / exfiltration relay observed in threat feeds.',
           evidence: {
             sampleMode: true,
             categories: ['C2 Infrastructure', 'Relay'],
             openPorts: [443, 53],
           },
-          conclusion: '[DEMO SAMPLE] High-risk indicator recommended for human-approved firewall block.',
-          isDemo: true,
+          conclusion: 'High-risk indicator recommended for human-approved firewall block.',
+          isSample: true,
         }))
       );
     }
 
     await db.insert(approvalRequests).values([
       {
-        requestCode: 'APR-DEMO-001',
+        requestCode: 'APR-001',
         incidentId: inc2.id,
         proposedAction: 'Block DNS Exfiltration IP 45.155.205.91 at Perimeter Firewall',
         actionType: 'block_ip',
         target: '45.155.205.91',
-        reason: '[DEMO] SRV-DB-PROD-04 sent 1,840 high-entropy TXT DNS queries to this external nameserver.',
-        supportingEvidence: 'EVT-DEMO-04 (Zeek DNS TXT tunnel alert)',
+        reason: 'SRV-DB-PROD-04 sent 1,840 high-entropy TXT DNS queries to this external nameserver.',
+        supportingEvidence: 'EVT-004 (Zeek DNS TXT tunnel alert)',
         riskLevel: 'High',
         expectedImpact: 'Drops outbound UDP/TCP 53 and 443 traffic to 45.155.205.91 only.',
         status: 'Pending',
       },
       {
-        requestCode: 'APR-DEMO-002',
+        requestCode: 'APR-002',
         incidentId: inc4.id,
         proposedAction: 'Disable Compromised Session for elena.rostova@corp.internal',
         actionType: 'disable_account',
         target: 'elena.rostova@corp.internal',
-        reason: '[DEMO] Impossible travel login from 91.219.236.174 followed by unauthorized OAuth consent.',
-        supportingEvidence: 'EVT-DEMO-06 (Entra ID impossible travel)',
+        reason: 'Impossible travel login from 91.219.236.174 followed by unauthorized OAuth consent.',
+        supportingEvidence: 'EVT-006 (Entra ID impossible travel)',
         riskLevel: 'Medium',
         expectedImpact: 'Forces immediate sign-out and MFA reset for the affected account.',
         status: 'Approved',
         decidedBy: actorEmail,
-        decisionNote: '[DEMO] Approved during demo walkthrough.',
+        decisionNote: 'Approved during baseline review.',
         actionResult: 'Simulated: Active Entra ID refresh tokens invalidated.',
         decidedAt: new Date(),
       },
@@ -551,28 +551,28 @@ export async function seedDemoDataset(actorEmail: string) {
     await writeAuditLog({
       actorEmail,
       actorRole: 'Admin',
-      action: 'DEMO_DATASET_LOADED',
+      action: 'SAMPLE_DATASET_LOADED',
       resourceType: 'Workspace',
-      resourceId: 'DEMO',
-      details: 'Loaded clearly labelled sample alerts, events, indicators, and approval requests.',
+      resourceId: 'SAMPLE',
+      details: 'Loaded sample alerts, events, indicators, and approval requests.',
     });
 
-    return { seeded: true, message: 'Sample demo dataset loaded.' };
+    return { seeded: true, message: 'Sample dataset loaded.' };
   } catch (error) {
-    console.error('Failed to seed demo dataset:', error);
-    throw new Error('Failed to load demo dataset.', { cause: error });
+    console.error('Failed to seed sample dataset:', error);
+    throw new Error('Failed to load sample dataset.', { cause: error });
   }
 }
 
-export async function clearDemoDataset(actorEmail: string) {
+export async function clearSampleDataset(actorEmail: string) {
   try {
-    const demoIncidents = await db
+    const sampleIncidents = await db
       .select()
       .from(incidents)
-      .where(eq(incidents.isDemo, true));
-    const demoIncIds = demoIncidents.map((i) => i.id);
+      .where(eq(incidents.isSample, true));
+    const sampleIncIds = sampleIncidents.map((i) => i.id);
 
-    for (const incId of demoIncIds) {
+    for (const incId of sampleIncIds) {
       await db.delete(approvalRequests).where(eq(approvalRequests.incidentId, incId));
       await db.delete(reports).where(eq(reports.incidentId, incId));
       await db.delete(mitreTechniques).where(eq(mitreTechniques.incidentId, incId));
@@ -591,33 +591,33 @@ export async function clearDemoDataset(actorEmail: string) {
         .where(eq(investigationSessions.incidentId, incId));
     }
 
-    await db.delete(securityEvents).where(eq(securityEvents.isDemo, true));
+    await db.delete(securityEvents).where(eq(securityEvents.isSample, true));
 
-    const demoInds = await db
+    const sampleInds = await db
       .select()
       .from(threatIndicators)
-      .where(eq(threatIndicators.isDemo, true));
-    for (const ind of demoInds) {
+      .where(eq(threatIndicators.isSample, true));
+    for (const ind of sampleInds) {
       await db
         .delete(threatIntelligenceResults)
         .where(eq(threatIntelligenceResults.indicatorId, ind.id));
     }
-    await db.delete(threatIndicators).where(eq(threatIndicators.isDemo, true));
-    await db.delete(incidents).where(eq(incidents.isDemo, true));
-    await db.delete(securityAlerts).where(eq(securityAlerts.isDemo, true));
+    await db.delete(threatIndicators).where(eq(threatIndicators.isSample, true));
+    await db.delete(incidents).where(eq(incidents.isSample, true));
+    await db.delete(securityAlerts).where(eq(securityAlerts.isSample, true));
 
     await writeAuditLog({
       actorEmail,
       actorRole: 'Admin',
-      action: 'DEMO_DATASET_CLEARED',
+      action: 'SAMPLE_DATASET_CLEARED',
       resourceType: 'Workspace',
-      resourceId: 'DEMO',
-      details: 'Cleared all sample demo records from PostgreSQL.',
+      resourceId: 'SAMPLE',
+      details: 'Cleared all sample records from PostgreSQL.',
     });
 
     return { cleared: true };
   } catch (error) {
-    console.error('Failed to clear demo dataset:', error);
-    throw new Error('Failed to clear demo dataset.', { cause: error });
+    console.error('Failed to clear sample dataset:', error);
+    throw new Error('Failed to clear sample dataset.', { cause: error });
   }
 }

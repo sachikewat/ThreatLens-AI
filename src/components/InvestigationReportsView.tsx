@@ -165,10 +165,12 @@ export function InvestigationReportsView({
   return (
     <div className="space-y-5">
       {/* Report Generator Header */}
-      <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold text-slate-100">Investigation Reports</h1>
-          <p className="text-xs text-slate-400">
+          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+            Investigation Reports
+          </h1>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Compile structured cybersecurity incident reports from verified telemetry and export as PDF or JSON.
           </p>
         </div>
@@ -178,7 +180,7 @@ export function InvestigationReportsView({
             value={selectedIncidentId}
             onChange={(e) => setSelectedIncidentId(e.target.value)}
             aria-label="Select incident for report"
-            className="px-3 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200 max-w-xs"
+            className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 max-w-xs"
           >
             {workspace.incidents.length === 0 ? (
               <option value="">No incidents available</option>
@@ -195,7 +197,7 @@ export function InvestigationReportsView({
             type="button"
             disabled={generating || workspace.incidents.length === 0}
             onClick={handleGenerate}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors"
           >
             {generating ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -208,23 +210,25 @@ export function InvestigationReportsView({
       </div>
 
       {error && (
-        <div className="p-3 bg-red-950/50 border border-red-900/70 rounded-lg text-xs text-red-200">
+        <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-800 dark:text-red-300">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Saved Reports List */}
-        <div className="lg:col-span-4 bg-[#0D1320] border border-slate-800/90 rounded-xl overflow-hidden">
-          <div className="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-100">Compiled Reports</h2>
-            <span className="text-xs font-mono tabular-nums text-slate-400">
+        <div className="lg:col-span-4 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Compiled Reports
+            </h2>
+            <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
               {workspace.reports.length}
             </span>
           </div>
-          <div className="divide-y divide-slate-800/80 max-h-[640px] overflow-y-auto">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800 max-h-[640px] overflow-y-auto">
             {workspace.reports.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 No reports generated yet. Select an incident above and click Generate Report.
               </div>
             ) : (
@@ -234,17 +238,23 @@ export function InvestigationReportsView({
                   type="button"
                   onClick={() => setSelectedReportId(rep.id)}
                   className={`w-full text-left p-4 transition-colors block ${
-                    activeReport?.id === rep.id ? 'bg-[#131C30]' : 'hover:bg-[#11192B]'
+                    activeReport?.id === rep.id
+                      ? 'bg-blue-50/80 dark:bg-sky-500/15'
+                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                   }`}
                 >
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-mono text-cyan-400">{rep.reportCode}</span>
-                    <span className="font-mono text-amber-400">{rep.riskScore}/100</span>
+                    <span className="font-mono font-medium text-blue-700 dark:text-sky-400">
+                      {rep.reportCode}
+                    </span>
+                    <span className="font-mono font-medium text-amber-700 dark:text-amber-400">
+                      {rep.riskScore}/100
+                    </span>
                   </div>
-                  <div className="text-xs font-medium text-slate-100 line-clamp-2 mb-1">
+                  <div className="text-xs font-medium text-slate-900 dark:text-slate-100 line-clamp-2 mb-1">
                     {rep.title}
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                     {new Date(rep.generatedAt).toISOString().replace('T', ' ').slice(0, 16)} UTC
                   </div>
                 </button>
@@ -256,20 +266,22 @@ export function InvestigationReportsView({
         {/* Report Reader & Export */}
         <div className="lg:col-span-8">
           {activeReport ? (
-            <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-6 space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-800">
+            <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-6 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <span className="font-mono text-cyan-400">{activeReport.reportCode}</span>
+                  <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+                    <span className="font-mono font-medium text-blue-700 dark:text-sky-400">
+                      {activeReport.reportCode}
+                    </span>
                     <span aria-hidden="true">·</span>
                     <span>Risk: {activeReport.riskScore}/100</span>
                     <span aria-hidden="true">·</span>
                     <span>Confidence: {activeReport.confidenceLevel}</span>
                   </div>
-                  <h2 className="text-base font-semibold text-slate-100">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     {activeReport.title}
                   </h2>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Generated by {activeReport.generatedBy} on{' '}
                     {new Date(activeReport.generatedAt).toISOString().replace('T', ' ').slice(0, 19)} UTC
                   </div>
@@ -279,15 +291,15 @@ export function InvestigationReportsView({
                   <button
                     type="button"
                     onClick={() => handleExportJson(activeReport)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-200 bg-[#060911] hover:bg-slate-800 border border-slate-700 rounded-lg transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg transition-colors"
                   >
-                    <FileCode2 className="w-3.5 h-3.5 text-cyan-400" />
+                    <FileCode2 className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                     <span>JSON</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleExportPdf(activeReport)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Export PDF</span>
@@ -297,32 +309,32 @@ export function InvestigationReportsView({
 
               <div className="space-y-4 text-xs">
                 <section className="space-y-1.5">
-                  <h3 className="font-semibold text-cyan-400 uppercase tracking-wider text-[11px]">
+                  <h3 className="font-semibold text-blue-700 dark:text-sky-400 text-xs">
                     Executive Summary
                   </h3>
-                  <p className="text-slate-200 leading-relaxed whitespace-pre-line">
+                  <p className="text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
                     {activeReport.executiveSummary}
                   </p>
                 </section>
 
                 <section className="space-y-1.5">
-                  <h3 className="font-semibold text-cyan-400 uppercase tracking-wider text-[11px]">
+                  <h3 className="font-semibold text-blue-700 dark:text-sky-400 text-xs">
                     Incident Overview
                   </h3>
-                  <p className="text-slate-300 leading-relaxed">
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
                     {activeReport.incidentOverview}
                   </p>
                 </section>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <section className="p-3.5 bg-[#060911] border border-slate-800 rounded-lg space-y-2">
-                    <h3 className="font-semibold text-slate-200">
+                  <section className="p-3.5 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2">
+                    <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                       Indicators ({indicators.length})
                     </h3>
                     {indicators.length === 0 ? (
-                      <p className="text-slate-500">None linked.</p>
+                      <p className="text-slate-500 dark:text-slate-400">None linked.</p>
                     ) : (
-                      <ul className="space-y-1 font-mono text-slate-300">
+                      <ul className="space-y-1 font-mono text-slate-700 dark:text-slate-300">
                         {indicators.map((ind, idx) => (
                           <li key={idx}>
                             [{ind.indicatorType}] {ind.indicatorValue} · {ind.riskLevel}
@@ -332,17 +344,19 @@ export function InvestigationReportsView({
                     )}
                   </section>
 
-                  <section className="p-3.5 bg-[#060911] border border-slate-800 rounded-lg space-y-2">
-                    <h3 className="font-semibold text-slate-200">
+                  <section className="p-3.5 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2">
+                    <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                       MITRE ATT&CK Mappings ({mitreMappings.length})
                     </h3>
                     {mitreMappings.length === 0 ? (
-                      <p className="text-slate-500">None mapped.</p>
+                      <p className="text-slate-500 dark:text-slate-400">None mapped.</p>
                     ) : (
-                      <ul className="space-y-1 text-slate-300">
+                      <ul className="space-y-1 text-slate-700 dark:text-slate-300">
                         {mitreMappings.map((m, idx) => (
                           <li key={idx}>
-                            <span className="font-mono text-cyan-400">{m.techniqueId}</span>{' '}
+                            <span className="font-mono font-medium text-blue-700 dark:text-sky-400">
+                              {m.techniqueId}
+                            </span>{' '}
                             {m.techniqueName} ({m.tactic})
                           </li>
                         ))}
@@ -352,22 +366,26 @@ export function InvestigationReportsView({
                 </div>
 
                 <section className="space-y-2">
-                  <h3 className="font-semibold text-cyan-400 uppercase tracking-wider text-[11px]">
+                  <h3 className="font-semibold text-blue-700 dark:text-sky-400 text-xs">
                     Correlated Event Timeline ({timeline.length})
                   </h3>
                   {timeline.length === 0 ? (
-                    <p className="text-slate-500">No correlated events attached.</p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      No correlated events attached.
+                    </p>
                   ) : (
                     <div className="space-y-1.5">
                       {timeline.map((t, idx) => (
                         <div
                           key={idx}
-                          className="p-2.5 bg-[#060911] border border-slate-800 rounded text-slate-300 flex flex-wrap gap-2"
+                          className="p-2.5 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded text-slate-800 dark:text-slate-200 flex flex-wrap gap-2"
                         >
-                          <span className="font-mono text-slate-500">
+                          <span className="font-mono text-slate-500 dark:text-slate-400">
                             {t.timestamp ? new Date(t.timestamp).toISOString().slice(0, 19) : '—'}
                           </span>
-                          <span className="text-cyan-400">[{t.source}]</span>
+                          <span className="font-medium text-blue-700 dark:text-sky-400">
+                            [{t.source}]
+                          </span>
                           <span>{t.summary}</span>
                         </div>
                       ))}
@@ -376,10 +394,10 @@ export function InvestigationReportsView({
                 </section>
 
                 <section className="space-y-1.5">
-                  <h3 className="font-semibold text-cyan-400 uppercase tracking-wider text-[11px]">
+                  <h3 className="font-semibold text-blue-700 dark:text-sky-400 text-xs">
                     Recommendations & Approval History
                   </h3>
-                  <ul className="list-disc pl-4 space-y-1 text-slate-200">
+                  <ul className="list-disc pl-4 space-y-1 text-slate-800 dark:text-slate-200">
                     {recommendations.map((rec, i) => (
                       <li key={i}>{rec}</li>
                     ))}
@@ -387,7 +405,10 @@ export function InvestigationReportsView({
                   {approvalHistory.length > 0 && (
                     <div className="mt-2 space-y-1">
                       {approvalHistory.map((a, i) => (
-                        <div key={i} className="text-slate-400 font-mono">
+                        <div
+                          key={i}
+                          className="text-slate-600 dark:text-slate-400 font-mono"
+                        >
                           {a.requestCode}: {a.proposedAction} ({a.target}) — {a.status}
                           {a.decidedBy ? ` by ${a.decidedBy}` : ''}
                         </div>
@@ -396,8 +417,8 @@ export function InvestigationReportsView({
                   )}
                 </section>
 
-                <section className="p-3 bg-[#060911] border border-slate-800 rounded-lg text-slate-400">
-                  <span className="font-semibold text-slate-300">
+                <section className="p-3 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-600 dark:text-slate-400">
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
                     Evidence & Limitations:{' '}
                   </span>
                   {activeReport.evidenceAndLimitations}
@@ -405,7 +426,7 @@ export function InvestigationReportsView({
               </div>
             </div>
           ) : (
-            <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-10 text-center text-xs text-slate-400">
+            <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               Select a compiled report from the left list or generate a new one.
             </div>
           )}

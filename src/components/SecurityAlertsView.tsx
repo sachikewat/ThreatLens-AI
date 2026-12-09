@@ -87,23 +87,25 @@ export function SecurityAlertsView({
 
   return (
     <div className="space-y-5">
-      <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold text-slate-100">Security Alerts</h1>
-          <p className="text-xs text-slate-400">
+          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+            Security Alerts
+          </h1>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Ingest, filter, and launch autonomous AI investigations on incoming security alerts.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search code, title, IP..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+              className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-600"
             />
           </div>
 
@@ -111,7 +113,7 @@ export function SecurityAlertsView({
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
             aria-label="Filter alerts by severity"
-            className="px-3 py-1.5 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200"
+            className="px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
           >
             <option value="all">All Severities</option>
             <option value="Critical">Critical</option>
@@ -123,7 +125,7 @@ export function SecurityAlertsView({
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New Alert</span>
@@ -134,20 +136,22 @@ export function SecurityAlertsView({
       {showCreate && (
         <form
           onSubmit={handleSubmit}
-          className="bg-[#0D1320] border border-slate-800 rounded-xl p-5 space-y-4"
+          className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-100">Create Security Alert</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Create Security Alert
+            </h2>
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="p-1 text-slate-400 hover:text-slate-100"
+              className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           {error && (
-            <div className="p-3 bg-red-950/50 border border-red-900 rounded-lg text-xs text-red-200">
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-800 dark:text-red-300">
               {error}
             </div>
           )}
@@ -157,12 +161,12 @@ export function SecurityAlertsView({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Alert Title"
-              className="md:col-span-3 px-3 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-100"
+              className="md:col-span-3 px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
             <select
               value={severity}
               onChange={(e) => setSeverity(e.target.value as Severity)}
-              className="px-3 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-100"
+              className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             >
               <option value="Critical">Critical</option>
               <option value="High">High</option>
@@ -176,28 +180,28 @@ export function SecurityAlertsView({
               value={source}
               onChange={(e) => setSource(e.target.value)}
               placeholder="Source (e.g. Firewall)"
-              className="px-3 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-100"
+              className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
             <input
               type="text"
               value={sourceIp}
               onChange={(e) => setSourceIp(e.target.value)}
               placeholder="Source IP (optional)"
-              className="px-3 py-2 text-xs font-mono bg-[#060911] border border-slate-800 rounded-lg text-slate-100"
+              className="px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
             <input
               type="text"
               value={targetHost}
               onChange={(e) => setTargetHost(e.target.value)}
               placeholder="Target Host (optional)"
-              className="px-3 py-2 text-xs font-mono bg-[#060911] border border-slate-800 rounded-lg text-slate-100"
+              className="px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
             <input
               type="text"
               value={affectedUser}
               onChange={(e) => setAffectedUser(e.target.value)}
               placeholder="Affected User (optional)"
-              className="px-3 py-2 text-xs font-mono bg-[#060911] border border-slate-800 rounded-lg text-slate-100"
+              className="px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
           <textarea
@@ -205,27 +209,27 @@ export function SecurityAlertsView({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Incident / alert description (include IPs, domains, URLs, CVEs, or hashes)..."
-            className="w-full px-3 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-100"
+            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <textarea
             rows={2}
             value={rawPayload}
             onChange={(e) => setRawPayload(e.target.value)}
             placeholder="Raw alert JSON or log payload (optional)..."
-            className="w-full px-3 py-2 text-xs font-mono bg-[#060911] border border-slate-800 rounded-lg text-slate-200"
+            className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="px-4 py-2 text-xs bg-slate-800 text-slate-200 rounded-lg"
+              className="px-4 py-2 text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg"
+              className="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
             >
               {submitting ? 'Saving...' : 'Submit Alert'}
             </button>
@@ -233,11 +237,11 @@ export function SecurityAlertsView({
         </form>
       )}
 
-      <div className="bg-[#0D1320] border border-slate-800/90 rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 bg-[#060911] text-[11px] font-medium text-slate-400">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-[11px] font-medium text-slate-600 dark:text-slate-400">
                 <th className="py-3 px-4">Alert ID</th>
                 <th className="py-3 px-4">Title</th>
                 <th className="py-3 px-4">Severity</th>
@@ -247,22 +251,25 @@ export function SecurityAlertsView({
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 text-xs">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-400">
-                    No security alerts available. Create a new alert or load Demo Sample Data.
+                  <td colSpan={7} className="py-10 text-center text-slate-500 dark:text-slate-400">
+                    No security alerts available. Create a new alert or load Sample Data.
                   </td>
                 </tr>
               ) : (
                 filtered.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#11192B]">
-                    <td className="py-3 px-4 font-mono text-cyan-400 whitespace-nowrap">
+                  <tr
+                    key={a.id}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                  >
+                    <td className="py-3 px-4 font-mono font-medium text-blue-700 dark:text-sky-400 whitespace-nowrap">
                       {a.alertCode}
                     </td>
-                    <td className="py-3 px-4 text-slate-100 max-w-md">
+                    <td className="py-3 px-4 text-slate-900 dark:text-slate-100 max-w-md">
                       <div className="font-medium truncate">{a.title}</div>
-                      <div className="text-[11px] text-slate-400 truncate">
+                      <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
                         {a.description}
                       </div>
                     </td>
@@ -272,17 +279,17 @@ export function SecurityAlertsView({
                     <td className="py-3 px-4 whitespace-nowrap">
                       <StatusIndicator status={a.status} />
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">
                       {a.sourceIp || '—'} · {a.targetHost || '—'}
                     </td>
-                    <td className="py-3 px-4 text-slate-400 whitespace-nowrap">
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
                       {a.source}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onInvestigateAlertIncident(a.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-md transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors"
                       >
                         <Play className="w-3 h-3" />
                         <span>Investigate</span>

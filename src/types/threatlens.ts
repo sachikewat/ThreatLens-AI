@@ -32,7 +32,7 @@ export interface SecurityAlertRecord {
   targetHost: string | null;
   affectedUser: string | null;
   rawPayload: string;
-  isDemo: boolean;
+  isSample: boolean;
   detectedAt: string;
 }
 
@@ -54,7 +54,7 @@ export interface IncidentRecord {
   source: string;
   assignedAnalyst: string;
   notes: IncidentNote[];
-  isDemo: boolean;
+  isSample: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -73,7 +73,7 @@ export interface SecurityEventRecord {
   eventType: string;
   summary: string;
   rawLog: string;
-  isDemo: boolean;
+  isSample: boolean;
   eventTimestamp: string;
 }
 
@@ -83,7 +83,7 @@ export interface ThreatIndicatorRecord {
   indicatorType: 'ip' | 'domain' | 'url' | 'email' | 'hash' | 'cve';
   incidentId: number | null;
   riskLevel: string;
-  isDemo: boolean;
+  isSample: boolean;
   firstSeenAt: string;
   lastSeenAt: string;
 }
@@ -102,7 +102,7 @@ export interface ThreatIntelResultRecord {
   reputationSummary: string;
   evidence: Record<string, unknown>;
   conclusion: string;
-  isDemo: boolean;
+  isSample: boolean;
   lookedUpAt: string;
 }
 
